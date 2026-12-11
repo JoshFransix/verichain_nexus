@@ -29,8 +29,6 @@ jobs:
 
       - uses: nrwl/nx-set-shas@v4
 
-      - run: npx nx sync:check
-
       - run: npx nx affected -t typecheck lint test build
 
       - name: Committed ABI matches the contract source

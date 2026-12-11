@@ -5,43 +5,68 @@ An on-chain registry for AI agents. Owners register an agent (name, endpoint, ca
 ## Architecture
 
 ```
-apps/
-  web/          Next.js 16 (App Router), wagmi + viem, Tailwind
-  web-e2e/      Playwright tests
-  api/          NestJS service (indexer and gateway, see Roadmap)
-packages/
-  contracts/    AgentRegistry.sol, Hardhat tests, generated typed ABI
-  types/        Domain types shared across apps
+wallet ──tx──▶ AgentRegistry (Sepolia) ◀──logs + multicall── indexer ──▶ Postgres
+                                                                             │
+web (Next.js) ◀──────────────── REST /api/agents ◀── NestJS API ◀────────────┘
 ```
 
-The contract is the source of truth for ownership and agent state. The web app reads it directly through wagmi, using a typed ABI exported from `packages/contracts`, so contract changes surface as compile errors in the frontend.
+```
+apps/
+  web/          Next.js 16 (App Router), wagmi + viem, TanStack Query, Tailwind
+  web-e2e/      Playwright tests
+  api/          NestJS: chain indexer, agents REST API, health
+packages/
+  contracts/    AgentRegistry.sol, Hardhat tests, generated typed ABI
+  types/        DTOs and domain types shared by web and api
+docs/adr/       Architecture decision records
+```
+
+- The contract is the source of truth. Writes go from the user's wallet straight to the chain.
+- The indexer follows confirmed blocks, stores events and agent state in Postgres, and repairs itself after reorgs. See [ADR 1](docs/adr/0001-index-contract-state-into-postgres.md) and [ADR 2](docs/adr/0002-reorg-handling.md).
+- The web app reads paginated, searchable data from the API. The ABI and DTOs are shared packages, so a contract or API change breaks the build instead of production.
 
 ## Getting started
 
-Requires Node 22 (see `.nvmrc`).
+Requires Node 22 (see `.nvmrc`) and Docker.
 
 ```bash
 npm install
+npm run db:up
+cp apps/api/.env.example apps/api/.env    # set RPC_URL
 cp apps/web/.env.example apps/web/.env
-npm run web
+npm run dev
 ```
 
-| Service | Default port |
-| ------- | ------------ |
-| web     | 3000         |
-| api     | 3333         |
+| Service  | Default port |
+| -------- | ------------ |
+| web      | 3000         |
+| api      | 3333         |
+| postgres | 5434         |
+
+Migrations run when the API starts.
+
+## API
+
+| Endpoint                | Description                                                              |
+| ----------------------- | ------------------------------------------------------------------------ |
+| `GET /api/agents`       | `q`, `status` (active, inactive, all), `owner`, `capability`, `limit`, `cursor` |
+| `GET /api/agents/:id`   | Agent with its on-chain event history                                    |
+| `GET /api/health`       | Database status and indexer lag                                          |
 
 ## Scripts
 
 ```bash
 npm run dev                # web and api together
-npm run build              # build everything
-npm run test               # contract tests
+npm run build
+npm run test               # contract and api tests
 npm run lint
 npx nx run-many -t typecheck
 npx nx e2e @verichain-nexus/web-e2e
 npm run contracts:compile  # compile and regenerate the typed ABI
+npm run db:generate        # create a migration after editing the schema
 ```
+
+API tests run against PGlite, an in-process Postgres engine, so they need no Docker.
 
 ## Deploying the contract
 
@@ -50,7 +75,7 @@ cp packages/contracts/.env.example packages/contracts/.env   # fill in RPC URL a
 cd packages/contracts && npm run deploy
 ```
 
-Then set `NEXT_PUBLIC_CONTRACT_ADDRESS` in `apps/web/.env` and in the Vercel project settings.
+Then update `NEXT_PUBLIC_CONTRACT_ADDRESS` in the web env, and `CONTRACT_ADDRESS` and `START_BLOCK` in the api env. Use a fresh database for a new contract.
 
 ## CI
 
@@ -58,6 +83,6 @@ GitHub Actions runs `nx affected` for typecheck, lint, test and build on every p
 
 ## Roadmap
 
-1. Event indexer in the API, backed by Postgres, serving paginated and searchable agent data.
+1. ~~Event indexer and paginated agents API.~~
 2. Invocation gateway: agent calls go through the API with timeouts, rate limits, SIWE auth and latency metrics.
 3. Verifiable responses: agents sign responses with a key registered on-chain (EIP-712), and the UI verifies them.

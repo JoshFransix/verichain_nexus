@@ -10,7 +10,9 @@
     "test": "nx run-many -t test",
     "lint": "nx run-many -t lint",
     "contracts:compile": "nx run contracts:compile",
-    "graph": "nx graph"
+    "graph": "nx graph",
+    "db:up": "docker compose up -d postgres",
+    "db:generate": "nx run api:db:generate"
   },
   "private": true,
   "devDependencies": {

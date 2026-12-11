@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { useWriteContract, useWaitForTransactionReceipt, useChainId, useSwitchChain } from 'wagmi'
 import { sepolia } from 'wagmi/chains'
+import { parseEventLogs } from 'viem'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -31,17 +32,21 @@ export function AgentRegistrationForm() {
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   const { writeContract, data: hash, isPending, reset } = useWriteContract()
-  const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash })
+  const { isLoading: isConfirming, data: receipt } = useWaitForTransactionReceipt({ hash })
   const chainId = useChainId()
   const { switchChain, isPending: isSwitching } = useSwitchChain()
   const isWrongNetwork = chainId !== sepolia.id
 
   useEffect(() => {
-    if (isSuccess) {
-      toast.success('Agent registered')
-      router.push('/agents')
-    }
-  }, [isSuccess, router])
+    if (!receipt) return
+    const [registered] = parseEventLogs({
+      abi: agentRegistryContract.abi,
+      eventName: 'AgentRegistered',
+      logs: receipt.logs,
+    })
+    toast.success('Agent registered', { description: 'It will show up once the indexer reaches its block.' })
+    router.push(registered ? `/agents/${registered.args.id}` : '/agents/mine')
+  }, [receipt, router])
 
   const submitToContract = () => {
     writeContract(

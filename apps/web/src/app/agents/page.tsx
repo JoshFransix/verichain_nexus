@@ -1,25 +1,9 @@
-'use client'
+import type { Metadata } from 'next'
+import { AgentBrowser, StatusMessage } from '@/components/agents/agent-browser'
 
-import { useEffect } from 'react'
-import { useReadContract } from 'wagmi'
-import { toast } from 'sonner'
-import { AgentList } from '@/components/agents/agent-list'
-import { agentRegistryContract } from '@/lib/web3/contract'
+export const metadata: Metadata = { title: 'Agents' }
 
 export default function AgentsPage() {
-  const { data, isLoading, isError } = useReadContract({
-    ...agentRegistryContract,
-    functionName: 'getActiveAgents',
-  })
-
-  useEffect(() => {
-    if (isError) {
-      toast.error('Failed to load agents', {
-        description: 'Make sure your wallet is connected to Sepolia.',
-      })
-    }
-  }, [isError])
-
   return (
     <div className="space-y-6">
       <div>
@@ -29,7 +13,11 @@ export default function AgentsPage() {
         </p>
       </div>
 
-      <AgentList agents={data ?? []} isLoading={isLoading} />
+      <AgentBrowser
+        emptyState={
+          <StatusMessage title="No agents registered yet" body="Be the first to register an AI agent." />
+        }
+      />
     </div>
   )
 }

@@ -25,7 +25,11 @@
           "buildDepsName": "build-deps",
           "watchDepsName": "watch-deps"
         }
-      }
+      },
+      "exclude": [
+        "packages/contracts/*",
+        "packages/types/*"
+      ]
     },
     {
       "plugin": "@nx/next/plugin",
@@ -65,6 +69,8 @@
     }
   },
   "sync": {
-    "applyChanges": true
+    "disabledTaskSyncGenerators": [
+      "@nx/js:typescript-sync"
+    ]
   }
 }

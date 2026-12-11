@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
+import { AgentsModule } from '../agents/agents.module';
+import { ChainModule } from '../chain/chain.module';
+import { ConfigModule } from '../config/config.module';
+import { DatabaseModule } from '../database/database.module';
+import { HealthModule } from '../health/health.module';
+import { IndexerModule } from '../indexer/indexer.module';
 
 @Module({
-  imports: [],
-  controllers: [AppController],
-  providers: [AppService],
+  imports: [ConfigModule, DatabaseModule, ChainModule, IndexerModule, AgentsModule, HealthModule],
 })
 export class AppModule {}

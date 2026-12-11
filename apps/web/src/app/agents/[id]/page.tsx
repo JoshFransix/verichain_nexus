@@ -3,17 +3,24 @@
 import { useState } from 'react'
 import { useParams } from 'next/navigation'
 import { toast } from 'sonner'
-import { useReadContract } from 'wagmi'
+import type { AgentEventDto } from '@verichain-nexus/types'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { truncateAddress } from '@/lib/utils'
 import { ExternalLink, Send } from 'lucide-react'
-import { agentRegistryContract } from '@/lib/web3/contract'
+import { useAgent } from '@/hooks/use-agents'
+import { isNotFound } from '@/lib/api'
 
-function parseAgentId(raw: unknown): bigint | null {
-  return typeof raw === 'string' && /^\d+$/.test(raw) ? BigInt(raw) : null
+const EVENT_LABELS: Record<AgentEventDto['type'], string> = {
+  registered: 'Registered',
+  updated: 'Updated',
+  deactivated: 'Deactivated',
+}
+
+function parseAgentId(raw: unknown): number | null {
+  return typeof raw === 'string' && /^\d{1,15}$/.test(raw) ? Number(raw) : null
 }
 
 export default function AgentDetailPage() {
@@ -23,12 +30,7 @@ export default function AgentDetailPage() {
   const [response, setResponse] = useState<string | null>(null)
   const [isInteracting, setIsInteracting] = useState(false)
 
-  const { data: agent, isLoading, isError } = useReadContract({
-    ...agentRegistryContract,
-    functionName: 'getAgentById',
-    args: agentId === null ? undefined : [agentId],
-    query: { enabled: agentId !== null },
-  })
+  const { data: agent, isLoading, error } = useAgent(agentId)
 
   const handleRunAgent = async () => {
     if (!prompt.trim() || !agent) return
@@ -80,13 +82,17 @@ export default function AgentDetailPage() {
     )
   }
 
-  if (isError || !agent) {
+  if (!agent) {
+    const description =
+      agentId === null
+        ? 'That is not a valid agent id.'
+        : isNotFound(error)
+          ? 'If you just registered this agent, it will appear here once the indexer reaches its block.'
+          : 'The registry API could not be reached.'
     return (
       <div className="text-center py-12">
         <h1 className="text-2xl font-bold">Agent Not Found</h1>
-        <p className="text-muted-foreground mt-2">
-          This agent does not exist or could not be loaded.
-        </p>
+        <p className="text-muted-foreground mt-2">{description}</p>
       </div>
     )
   }
@@ -155,6 +161,33 @@ export default function AgentDetailPage() {
               </Badge>
             ))}
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>On-chain History</CardTitle>
+          <CardDescription>Registry events for this agent, oldest first</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ol className="space-y-2">
+            {agent.events.map((event) => (
+              <li
+                key={`${event.transactionHash}-${event.logIndex}`}
+                className="flex items-center justify-between text-sm"
+              >
+                <span className="font-medium">{EVENT_LABELS[event.type]}</span>
+                <a
+                  href={`https://sepolia.etherscan.io/tx/${event.transactionHash}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-mono text-muted-foreground hover:text-foreground"
+                >
+                  block {event.blockNumber}
+                </a>
+              </li>
+            ))}
+          </ol>
         </CardContent>
       </Card>
 

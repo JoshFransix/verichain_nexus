@@ -1,24 +1,14 @@
 'use client'
 
-import { useAccount, useReadContract } from 'wagmi'
-import { AgentList } from '@/components/agents/agent-list'
-import { Button } from '@/components/ui/button'
-import { agentRegistryContract } from '@/lib/web3/contract'
-import { WalletConnect } from '@/components/layout/wallet-connect'
 import Link from 'next/link'
 import { Plus } from 'lucide-react'
+import { useAccount } from 'wagmi'
+import { AgentBrowser, StatusMessage } from '@/components/agents/agent-browser'
+import { WalletConnect } from '@/components/layout/wallet-connect'
+import { Button } from '@/components/ui/button'
 
 export default function MyAgentsPage() {
   const { address, isConnected } = useAccount()
-
-  const { data, isLoading } = useReadContract({
-    ...agentRegistryContract,
-    functionName: 'getAgentsByOwner',
-    args: address ? [address] : undefined,
-    query: { enabled: !!address },
-  })
-
-  const agents = data ?? []
 
   if (!isConnected || !address) {
     return (
@@ -45,7 +35,16 @@ export default function MyAgentsPage() {
         </Link>
       </div>
 
-      <AgentList agents={agents} isLoading={isLoading} />
+      <AgentBrowser
+        owner={address}
+        status="all"
+        emptyState={
+          <StatusMessage
+            title="You have no agents yet"
+            body="Agents you register appear here once the indexer picks them up."
+          />
+        }
+      />
     </div>
   )
 }
