@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { useAccount, useWriteContract, useWaitForTransactionReceipt, useSwitchChain } from 'wagmi'
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { parseCapabilities } from '@/lib/utils'
 import { agentRegistryContract } from '@/lib/web3/contract'
+import { addPendingAgent } from '@/lib/pending-agents'
 import type { AgentInput } from '@verichain-nexus/types'
 
 function describeWriteError(error: Error): string {
@@ -31,6 +32,7 @@ export function AgentRegistrationForm() {
   const [capabilitiesInput, setCapabilitiesInput] = useState('')
   const [signerInput, setSignerInput] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const submitted = useRef<AgentInput & { signer: `0x${string}` | null }>(null)
 
   const { writeContract, data: hash, isPending, reset } = useWriteContract()
   const { isLoading: isConfirming, data: receipt } = useWaitForTransactionReceipt({ hash })
@@ -45,11 +47,33 @@ export function AgentRegistrationForm() {
       eventName: 'AgentRegistered',
       logs: receipt.logs,
     })
-    toast.success('Agent registered', { description: 'It will show up once the indexer reaches its block.' })
-    router.push(registered ? `/agents/${registered.args.id}` : '/agents/mine')
+    if (!registered) {
+      router.push('/agents/mine')
+      return
+    }
+
+    const id = Number(registered.args.id)
+    const now = new Date().toISOString()
+    if (submitted.current) {
+      addPendingAgent({
+        ...submitted.current,
+        id,
+        owner: registered.args.owner,
+        isActive: true,
+        createdAt: now,
+        updatedAt: now,
+        blockNumber: Number(receipt.blockNumber),
+        transactionHash: receipt.transactionHash,
+      })
+    }
+    toast.success('Agent registered', { description: 'It is live on-chain and being indexed now.' })
+    router.push(`/agents/${id}`)
   }, [receipt, router])
 
   const submitToContract = () => {
+    const capabilities = parseCapabilities(capabilitiesInput)
+    const signer = signerInput.trim() ? (signerInput.trim() as `0x${string}`) : null
+    submitted.current = { ...formData, capabilities, signer }
     writeContract(
       {
         ...agentRegistryContract,
@@ -59,8 +83,8 @@ export function AgentRegistrationForm() {
           formData.name,
           formData.description,
           formData.endpoint,
-          parseCapabilities(capabilitiesInput),
-          signerInput.trim() ? (signerInput.trim() as `0x${string}`) : zeroAddress,
+          capabilities,
+          signer ?? zeroAddress,
         ],
       },
       {

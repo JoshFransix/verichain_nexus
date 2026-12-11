@@ -1,15 +1,16 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { fetchAgent, fetchAgentStats, fetchAgents, isNotFound, type AgentFilters } from '@/lib/api'
+import { fetchAgent, fetchAgentStats, fetchAgents, fetchHealth, isNotFound, type AgentFilters } from '@/lib/api'
 
 const NOT_INDEXED_POLL_MS = 5000
 
-export function useAgents(filters: AgentFilters) {
+export function useAgents(filters: AgentFilters, { awaitingIndexer = false } = {}) {
   return useInfiniteQuery({
     queryKey: ['agents', filters],
     queryFn: ({ pageParam, signal }) => fetchAgents(filters, pageParam, signal),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     placeholderData: keepPreviousData,
+    refetchInterval: awaitingIndexer ? NOT_INDEXED_POLL_MS : false,
   })
 }
 
@@ -28,5 +29,15 @@ export function useAgentStats(id: number | null) {
     queryKey: ['agent-stats', id],
     queryFn: ({ signal }) => fetchAgentStats(id as number, signal),
     enabled: id !== null,
+  })
+}
+
+export function useIndexerStatus(enabled: boolean) {
+  return useQuery({
+    queryKey: ['health'],
+    queryFn: ({ signal }) => fetchHealth(signal),
+    select: (health) => health.indexer,
+    enabled,
+    refetchInterval: NOT_INDEXED_POLL_MS,
   })
 }

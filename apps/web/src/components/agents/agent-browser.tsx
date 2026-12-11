@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Search } from 'lucide-react'
 import type { AgentStatusFilter } from '@verichain-nexus/types'
 import { AgentCard } from './agent-card'
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useAgents } from '@/hooks/use-agents'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
+import { clearPendingAgents, usePendingAgents } from '@/lib/pending-agents'
 import { cn } from '@/lib/utils'
 
 interface AgentBrowserProps {
@@ -19,10 +20,19 @@ interface AgentBrowserProps {
 export function AgentBrowser({ owner, status = 'active', emptyState }: AgentBrowserProps) {
   const [search, setSearch] = useState('')
   const q = useDebouncedValue(search.trim(), 300)
+  const pending = usePendingAgents().filter(
+    (agent) => !q && status !== 'inactive' && (!owner || agent.owner.toLowerCase() === owner.toLowerCase()),
+  )
   const { data, isPending, isError, isPlaceholderData, hasNextPage, fetchNextPage, isFetchingNextPage } =
-    useAgents({ q: q || undefined, owner, status })
+    useAgents({ q: q || undefined, owner, status }, { awaitingIndexer: pending.length > 0 })
 
   const agents = data?.pages.flatMap((page) => page.items) ?? []
+  const indexedIds = new Set(agents.map((agent) => agent.id))
+  const stillPending = pending.filter((agent) => !indexedIds.has(agent.id))
+
+  useEffect(() => {
+    if (data) clearPendingAgents(data.pages.flatMap((page) => page.items.map((agent) => agent.id)))
+  }, [data])
 
   return (
     <div className="space-y-6">
@@ -39,9 +49,9 @@ export function AgentBrowser({ owner, status = 'active', emptyState }: AgentBrow
 
       {isError ? (
         <StatusMessage title="Could not load agents" body="The registry API is unreachable. Try again shortly." />
-      ) : isPending ? (
+      ) : isPending && stillPending.length === 0 ? (
         <AgentGridSkeleton />
-      ) : agents.length === 0 ? (
+      ) : agents.length === 0 && stillPending.length === 0 ? (
         q ? <StatusMessage title="No agents found" body="Try adjusting your search terms." /> : emptyState
       ) : (
         <div
@@ -50,6 +60,9 @@ export function AgentBrowser({ owner, status = 'active', emptyState }: AgentBrow
             isPlaceholderData && 'opacity-60',
           )}
         >
+          {stillPending.map((agent) => (
+            <AgentCard key={`pending-${agent.id}`} agent={agent} indexing />
+          ))}
           {agents.map((agent) => (
             <AgentCard key={agent.id} agent={agent} />
           ))}

@@ -3,17 +3,19 @@
 import Link from 'next/link'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { formatCapabilities, truncateAddress } from '@/lib/utils'
+import { cn, formatCapabilities, truncateAddress } from '@/lib/utils'
 import { ExternalLink, Play, ShieldCheck } from 'lucide-react'
 import type { AgentDto } from '@verichain-nexus/types'
+import { IndexingBadge } from './agent-overview'
 
 interface AgentCardProps {
   agent: AgentDto
+  indexing?: boolean
 }
 
-export function AgentCard({ agent }: AgentCardProps) {
+export function AgentCard({ agent, indexing = false }: AgentCardProps) {
   return (
-    <Card className="hover:shadow-md transition-shadow">
+    <Card className={cn('hover:shadow-md transition-shadow', indexing && 'border-dashed')}>
       <CardHeader>
         <div className="flex items-start justify-between">
           <div className="space-y-1">
@@ -27,7 +29,11 @@ export function AgentCard({ agent }: AgentCardProps) {
               {agent.description}
             </CardDescription>
           </div>
-          <div className={`h-2 w-2 rounded-full ${agent.isActive ? 'bg-green-500' : 'bg-red-500'}`} />
+          {indexing ? (
+            <IndexingBadge />
+          ) : (
+            <div className={`h-2 w-2 rounded-full ${agent.isActive ? 'bg-green-500' : 'bg-red-500'}`} />
+          )}
         </div>
       </CardHeader>
       

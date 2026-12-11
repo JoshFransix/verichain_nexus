@@ -3,6 +3,7 @@ import type {
   AgentDto,
   AgentStatsDto,
   AgentStatusFilter,
+  HealthDto,
   InvocationResultDto,
   Page,
   SessionDto,
@@ -59,6 +60,10 @@ export function fetchAgent(id: number, signal?: AbortSignal) {
 
 export function fetchAgentStats(id: number, signal?: AbortSignal) {
   return request<AgentStatsDto>(`/agents/${id}/stats`, { signal })
+}
+
+export function fetchHealth(signal?: AbortSignal) {
+  return request<HealthDto>('/health', { signal })
 }
 
 export function invokeAgent(id: number, prompt: string) {

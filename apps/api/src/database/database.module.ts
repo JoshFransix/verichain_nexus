@@ -8,6 +8,18 @@ import type { Env } from '../config/env';
 import { DATABASE, schema } from './database';
 
 const POOL = Symbol('PG_POOL');
+const MIGRATION_LOCK_ID = 7_340_112;
+
+async function runMigrations(pool: Pool) {
+  const client = await pool.connect();
+  try {
+    await client.query('SELECT pg_advisory_lock($1)', [MIGRATION_LOCK_ID]);
+    await migrate(drizzle(client), { migrationsFolder: join(__dirname, 'migrations') });
+  } finally {
+    await client.query('SELECT pg_advisory_unlock($1)', [MIGRATION_LOCK_ID]).catch(() => undefined);
+    client.release();
+  }
+}
 
 @Global()
 @Module({
@@ -21,10 +33,9 @@ const POOL = Symbol('PG_POOL');
       provide: DATABASE,
       inject: [POOL],
       useFactory: async (pool: Pool) => {
-        const db = drizzle(pool, { schema });
-        await migrate(db, { migrationsFolder: join(__dirname, 'migrations') });
+        await runMigrations(pool);
         new Logger('Database').log('Migrations applied');
-        return db;
+        return drizzle(pool, { schema });
       },
     },
   ],
