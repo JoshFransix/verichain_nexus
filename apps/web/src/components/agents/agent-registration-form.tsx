@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { useWriteContract, useWaitForTransactionReceipt, useChainId, useSwitchChain } from 'wagmi'
+import { useAccount, useWriteContract, useWaitForTransactionReceipt, useSwitchChain } from 'wagmi'
 import { sepolia } from 'wagmi/chains'
 import { parseEventLogs } from 'viem'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -33,7 +33,7 @@ export function AgentRegistrationForm() {
 
   const { writeContract, data: hash, isPending, reset } = useWriteContract()
   const { isLoading: isConfirming, data: receipt } = useWaitForTransactionReceipt({ hash })
-  const chainId = useChainId()
+  const { chainId } = useAccount()
   const { switchChain, isPending: isSwitching } = useSwitchChain()
   const isWrongNetwork = chainId !== sepolia.id
 
