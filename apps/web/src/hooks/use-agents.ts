@@ -1,5 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { fetchAgent, fetchAgents, isNotFound, type AgentFilters } from '@/lib/api'
+import { fetchAgent, fetchAgentStats, fetchAgents, isNotFound, type AgentFilters } from '@/lib/api'
 
 const NOT_INDEXED_POLL_MS = 5000
 
@@ -20,5 +20,13 @@ export function useAgent(id: number | null) {
     enabled: id !== null,
     retry: (failureCount, error) => !isNotFound(error) && failureCount < 2,
     refetchInterval: (query) => (isNotFound(query.state.error) ? NOT_INDEXED_POLL_MS : false),
+  })
+}
+
+export function useAgentStats(id: number | null) {
+  return useQuery({
+    queryKey: ['agent-stats', id],
+    queryFn: ({ signal }) => fetchAgentStats(id as number, signal),
+    enabled: id !== null,
   })
 }

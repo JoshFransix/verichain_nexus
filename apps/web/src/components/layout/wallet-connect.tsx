@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useSyncExternalStore } from 'react'
 import { useAccount, useConnect, useDisconnect } from 'wagmi'
 import { Button } from '@/components/ui/button'
 import { truncateAddress } from '@/lib/utils'
+import { useSignOut } from '@/hooks/use-session'
 import { Wallet, ChevronDown } from 'lucide-react'
 
 const subscribeNoop = () => () => {}
@@ -12,6 +13,7 @@ export function WalletConnect() {
   const { address, isConnected } = useAccount()
   const { connect, connectors, isPending } = useConnect()
   const { disconnect } = useDisconnect()
+  const signOut = useSignOut()
   const [open, setOpen] = useState(false)
   const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false)
   const ref = useRef<HTMLDivElement>(null)
@@ -43,7 +45,14 @@ export function WalletConnect() {
           <div className="h-2 w-2 rounded-full bg-emerald-500" />
           <span className="text-sm font-medium text-foreground">{truncateAddress(address)}</span>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => disconnect()}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            signOut.mutate()
+            disconnect()
+          }}
+        >
           Disconnect
         </Button>
       </div>

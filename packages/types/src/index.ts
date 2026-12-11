@@ -61,3 +61,33 @@ export interface HealthDto {
   database: 'up' | 'down';
   indexer: IndexerStatusDto;
 }
+
+export type InvocationStatus =
+  | 'success'
+  | 'http_error'
+  | 'timeout'
+  | 'network_error'
+  | 'response_too_large'
+  | 'blocked_destination';
+
+export interface InvocationResultDto {
+  requestId: string;
+  status: InvocationStatus;
+  httpStatus: number | null;
+  latencyMs: number;
+  output: string | null;
+  error: string | null;
+}
+
+export interface AgentStatsDto {
+  windowHours: number;
+  total: number;
+  successRate: number | null;
+  p50LatencyMs: number | null;
+  p95LatencyMs: number | null;
+}
+
+export interface SessionDto {
+  address: Address;
+  expiresAt: string;
+}

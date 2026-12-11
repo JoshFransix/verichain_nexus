@@ -1,17 +1,16 @@
 'use client'
 
-import { useState } from 'react'
 import { useParams } from 'next/navigation'
-import { toast } from 'sonner'
 import type { AgentEventDto } from '@verichain-nexus/types'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { truncateAddress } from '@/lib/utils'
-import { ExternalLink, Send } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 import { useAgent } from '@/hooks/use-agents'
 import { isNotFound } from '@/lib/api'
+import { AgentConsole } from '@/components/agents/agent-console'
+import { AgentStats } from '@/components/agents/agent-stats'
 
 const EVENT_LABELS: Record<AgentEventDto['type'], string> = {
   registered: 'Registered',
@@ -26,42 +25,7 @@ function parseAgentId(raw: unknown): number | null {
 export default function AgentDetailPage() {
   const params = useParams()
   const agentId = parseAgentId(params.id)
-  const [prompt, setPrompt] = useState('')
-  const [response, setResponse] = useState<string | null>(null)
-  const [isInteracting, setIsInteracting] = useState(false)
-
   const { data: agent, isLoading, error } = useAgent(agentId)
-
-  const handleRunAgent = async () => {
-    if (!prompt.trim() || !agent) return
-    setIsInteracting(true)
-    setResponse(null)
-    try {
-      const res = await fetch(agent.endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt }),
-      })
-      const body = await res.text()
-      if (!res.ok) {
-        toast.error('Agent returned an error', { description: body })
-      } else {
-        setResponse(body)
-      }
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unknown error'
-      toast.error('Failed to reach agent endpoint', { description: message })
-    } finally {
-      setIsInteracting(false)
-    }
-  }
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault()
-      handleRunAgent()
-    }
-  }
 
   if (isLoading) {
     return (
@@ -191,55 +155,9 @@ export default function AgentDetailPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Interact with Agent</CardTitle>
-          <CardDescription>
-            Send a prompt to this agent and get a response
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Input
-              label="Prompt"
-              placeholder="Enter your prompt here..."
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              onKeyDown={handleKeyDown}
-              disabled={isInteracting}
-            />
-            <Button
-              onClick={handleRunAgent}
-              disabled={!prompt.trim() || isInteracting || !agent.isActive}
-              isLoading={isInteracting}
-              className="flex items-center space-x-2"
-            >
-              <Send className="h-4 w-4" />
-              <span>{isInteracting ? 'Sending...' : 'Send'}</span>
-            </Button>
-            {!agent.isActive && (
-              <p className="text-sm text-muted-foreground">This agent is inactive and cannot receive prompts.</p>
-            )}
-          </div>
+      <AgentStats agentId={agent.id} />
 
-          {response && (
-            <div className="p-4 rounded-md border bg-muted border-border">
-              <div className="flex items-center justify-between mb-2">
-                <h4 className="font-medium text-sm">Response</h4>
-                <button
-                  onClick={() => { setResponse(null); setPrompt('') }}
-                  className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  Clear
-                </button>
-              </div>
-              <p className="text-sm whitespace-pre-wrap font-mono">
-                {response}
-              </p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <AgentConsole agentId={agent.id} isActive={agent.isActive} />
     </div>
   )
 }

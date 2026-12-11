@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import cookieParser from 'cookie-parser';
 import { AppModule } from './app/app.module';
 import { ENV } from './config/config.module';
 import type { Env } from './config/env';
@@ -9,7 +10,8 @@ async function bootstrap() {
   const env = app.get<Env>(ENV);
 
   app.setGlobalPrefix('api');
-  app.enableCors({ origin: env.CORS_ORIGINS });
+  app.use(cookieParser());
+  app.enableCors({ origin: env.CORS_ORIGINS, credentials: true });
   app.enableShutdownHooks();
 
   await app.listen(env.PORT);
