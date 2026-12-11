@@ -95,6 +95,10 @@ cd packages/contracts && npm run deploy
 
 Then update `NEXT_PUBLIC_CONTRACT_ADDRESS` in the web env, and `CONTRACT_ADDRESS` and `START_BLOCK` in the api env. Use a fresh database for a new contract.
 
+## Deploying the API
+
+The API, indexer, Postgres and reference agent run on a single host with Docker Compose behind Caddy, and the Vercel app proxies `/api` to it. See [deploy/README.md](deploy/README.md).
+
 ## CI
 
 GitHub Actions runs `nx affected` for typecheck, lint, test and build on every push and pull request, checks that the committed ABI matches the contract source, and runs the Playwright suite.

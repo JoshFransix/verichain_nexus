@@ -9,7 +9,11 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "tsx": "^4.23.15",
     "vitest": "^4.1.12"
+  },
+  "dependencies": {
+    "@verichain-nexus/contracts": "*",
+    "tsx": "^4.23.15",
+    "viem": "^2.47.6"
   }
 }

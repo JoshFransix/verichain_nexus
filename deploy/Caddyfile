@@ -1,0 +1,8 @@
+{$API_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy api:3333
+}
+
+{$AGENT_DOMAIN} {
+	reverse_proxy reference-agent:4000
+}

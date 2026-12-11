@@ -1,0 +1,71 @@
+name: verichain
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: verichain
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: verichain
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U verichain']
+      interval: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ..
+      target: api
+    image: verichain-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://verichain:${POSTGRES_PASSWORD}@postgres:5432/verichain
+      RPC_URL: ${RPC_URL:?RPC_URL is required}
+      CONTRACT_ADDRESS: ${CONTRACT_ADDRESS:?CONTRACT_ADDRESS is required}
+      START_BLOCK: ${START_BLOCK:?START_BLOCK is required}
+      CORS_ORIGINS: ${WEB_ORIGINS:?WEB_ORIGINS is required}
+      COOKIE_SECURE: 'true'
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:3333/api/health > /dev/null']
+      interval: 30s
+      start_period: 20s
+
+  reference-agent:
+    build:
+      context: ..
+      target: reference-agent
+    image: verichain-reference-agent
+    restart: unless-stopped
+    profiles: [agent]
+    environment:
+      AGENT_ID: ${AGENT_ID}
+      SIGNER_PRIVATE_KEY: ${SIGNER_PRIVATE_KEY}
+      CONTRACT_ADDRESS: ${CONTRACT_ADDRESS}
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?API_DOMAIN is required}
+      AGENT_DOMAIN: ${AGENT_DOMAIN:?AGENT_DOMAIN is required}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  postgres-data:
+  caddy-data:
+  caddy-config:
