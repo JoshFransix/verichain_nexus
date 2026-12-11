@@ -34,6 +34,7 @@ export class FakeRegistryChain implements RegistryChain {
       endpoint: `https://agent-${id}.example.com`,
       capabilities: ['chat'],
       owner: '0x00000000000000000000000000000000000000A1',
+      signer: null,
       isActive: true,
       createdAt: new Date(1_700_000_000_000 + id * 1000),
       ...overrides,
@@ -45,7 +46,9 @@ export class FakeRegistryChain implements RegistryChain {
     const agent = this.agents.get(id);
     if (!agent) throw new Error(`Agent ${id} does not exist`);
     this.agents.set(id, { ...agent, ...changes });
-    this.emit(changes.isActive === false ? 'deactivated' : 'updated', id, blockNumber);
+    const type =
+      changes.isActive === false ? 'deactivated' : 'signer' in changes ? 'signer_updated' : 'updated';
+    this.emit(type, id, blockNumber);
   }
 
   reorgFrom(blockNumber: number, droppedAgentIds: number[] = []) {

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { useAccount, useWriteContract, useWaitForTransactionReceipt, useSwitchChain } from 'wagmi'
 import { sepolia } from 'wagmi/chains'
-import { parseEventLogs } from 'viem'
+import { isAddress, parseEventLogs, zeroAddress } from 'viem'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -29,6 +29,7 @@ export function AgentRegistrationForm() {
     capabilities: [],
   })
   const [capabilitiesInput, setCapabilitiesInput] = useState('')
+  const [signerInput, setSignerInput] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   const { writeContract, data: hash, isPending, reset } = useWriteContract()
@@ -59,6 +60,7 @@ export function AgentRegistrationForm() {
           formData.description,
           formData.endpoint,
           parseCapabilities(capabilitiesInput),
+          signerInput.trim() ? (signerInput.trim() as `0x${string}`) : zeroAddress,
         ],
       },
       {
@@ -85,6 +87,11 @@ export function AgentRegistrationForm() {
       } catch {
         newErrors.endpoint = 'Please enter a valid URL'
       }
+    }
+
+    const signer = signerInput.trim()
+    if (signer && (!isAddress(signer) || signer.toLowerCase() === zeroAddress)) {
+      newErrors.signer = 'Enter a valid address, or leave it empty'
     }
 
     setErrors(newErrors)
@@ -174,6 +181,19 @@ export function AgentRegistrationForm() {
           />
           <p className="text-xs text-muted-foreground">
             Separate multiple capabilities with commas
+          </p>
+
+          <Input
+            label="Response signer (optional)"
+            placeholder="0x..."
+            value={signerInput}
+            onChange={(e) => setSignerInput(e.target.value)}
+            error={errors.signer}
+            spellCheck={false}
+          />
+          <p className="text-xs text-muted-foreground">
+            Address of the key your agent signs responses with. Use a dedicated key, not your owner wallet.
+            Signed responses show as verified.
           </p>
           
           <Button

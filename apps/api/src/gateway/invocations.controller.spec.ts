@@ -6,6 +6,7 @@ import { verifyMessage } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { sepolia } from 'viem/chains';
 import { createSiweMessage } from 'viem/siwe';
+import { agentResponseTypedData, SIGNATURE_HEADER } from '@verichain-nexus/contracts';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { SIGNATURE_VERIFIER } from '../auth/auth.service';
 import { ENV } from '../config/config.module';
@@ -17,6 +18,10 @@ import { AuthModule } from '../auth/auth.module';
 import { GatewayModule } from './gateway.module';
 
 const WEB_ORIGIN = 'http://localhost:3000';
+const CONTRACT = '0x48c6759Fa1D16d00510D99D6930eFF15F10B600F';
+const signerKey = generatePrivateKey();
+const imposterKey = generatePrivateKey();
+const signerAddress = privateKeyToAccount(signerKey).address;
 
 describe('Invocation gateway over HTTP', () => {
   let app: INestApplication;
@@ -26,15 +31,37 @@ describe('Invocation gateway over HTTP', () => {
   const account = privateKeyToAccount(generatePrivateKey());
 
   beforeAll(async () => {
-    agentServer = await startTestAgent((req, res) => {
-      res.writeHead(200, { 'content-type': 'text/plain' }).end(`echo from ${req.url}`);
+    agentServer = await startTestAgent((req, res, body) => {
+      const output = `echo from ${req.url}`;
+      const requestId = String(req.headers['x-verichain-request-id']);
+      const { prompt } = JSON.parse(body) as { prompt: string };
+      const signing = { '/signed': { agentId: 3, key: signerKey }, '/forged': { agentId: 4, key: imposterKey } }[
+        req.url ?? ''
+      ];
+
+      const respond = (signature?: string) =>
+        res
+          .writeHead(200, { 'content-type': 'text/plain', ...(signature ? { [SIGNATURE_HEADER]: signature } : {}) })
+          .end(output);
+
+      if (signing) {
+        const typedData = agentResponseTypedData(sepolia.id, CONTRACT, {
+          agentId: signing.agentId,
+          requestId,
+          prompt,
+          response: output,
+        });
+        privateKeyToAccount(signing.key).signTypedData(typedData).then(respond);
+      } else {
+        respond();
+      }
     });
     ({ db, close: closeDb } = await createTestDatabase());
 
     const env = loadEnv({
       DATABASE_URL: 'postgres://unused/db',
       RPC_URL: 'http://unused.example',
-      CONTRACT_ADDRESS: '0x48c6759Fa1D16d00510D99D6930eFF15F10B600F',
+      CONTRACT_ADDRESS: CONTRACT,
       START_BLOCK: '0',
       CORS_ORIGINS: WEB_ORIGIN,
       GATEWAY_ALLOW_PRIVATE_NETWORKS: 'true',
@@ -77,6 +104,9 @@ describe('Invocation gateway over HTTP', () => {
     await db.insert(schema.agents).values([
       agentRow(1, true, `${agentServer.url}/agent-1`),
       agentRow(2, false, `${agentServer.url}/agent-2`),
+      agentRow(3, true, `${agentServer.url}/signed`, signerAddress),
+      agentRow(4, true, `${agentServer.url}/forged`, signerAddress),
+      agentRow(5, true, `${agentServer.url}/unsigned`, signerAddress),
     ]);
   });
 
@@ -154,7 +184,13 @@ describe('Invocation gateway over HTTP', () => {
     const cookie = await sessionCookie();
     const res = await http().post('/api/agents/1/invoke').set('Cookie', cookie).send({ prompt: 'hello' }).expect(200);
 
-    expect(res.body).toMatchObject({ status: 'success', httpStatus: 200, output: 'echo from /agent-1', error: null });
+    expect(res.body).toMatchObject({
+      status: 'success',
+      httpStatus: 200,
+      output: 'echo from /agent-1',
+      error: null,
+      verification: 'no_signer',
+    });
     expect(res.body.requestId).toMatch(/^[0-9a-f-]{36}$/);
 
     const forwarded = agentServer.requests.at(-1);
@@ -164,6 +200,29 @@ describe('Invocation gateway over HTTP', () => {
     const stats = await http().get('/api/agents/1/stats').expect(200);
     expect(stats.body).toMatchObject({ windowHours: 24, total: 1, successRate: 1 });
     expect(stats.body.p50LatencyMs).toEqual(expect.any(Number));
+  });
+
+  it('verifies responses signed by the registered signer', async () => {
+    const cookie = await sessionCookie();
+    const res = await http().post('/api/agents/3/invoke').set('Cookie', cookie).send({ prompt: 'sign this' }).expect(200);
+
+    expect(res.body.verification).toBe('verified');
+    expect(res.body.signature).toMatch(/^0x[0-9a-f]{130}$/);
+
+    const stats = await http().get('/api/agents/3/stats').expect(200);
+    expect(stats.body.verifiedRate).toBe(1);
+  });
+
+  it('flags signatures from any other key as invalid', async () => {
+    const cookie = await sessionCookie();
+    const res = await http().post('/api/agents/4/invoke').set('Cookie', cookie).send({ prompt: 'sign this' }).expect(200);
+    expect(res.body.verification).toBe('invalid');
+  });
+
+  it('flags a missing signature when the agent has a registered signer', async () => {
+    const cookie = await sessionCookie();
+    const res = await http().post('/api/agents/5/invoke').set('Cookie', cookie).send({ prompt: 'sign this' }).expect(200);
+    expect(res.body).toMatchObject({ verification: 'missing', signature: null });
   });
 
   it('refuses inactive and unknown agents', async () => {
@@ -198,11 +257,18 @@ describe('Invocation gateway over HTTP', () => {
 
   it('reports empty stats for an agent with no calls', async () => {
     const stats = await http().get('/api/agents/2/stats').expect(200);
-    expect(stats.body).toEqual({ windowHours: 24, total: 0, successRate: null, p50LatencyMs: null, p95LatencyMs: null });
+    expect(stats.body).toEqual({
+      windowHours: 24,
+      total: 0,
+      successRate: null,
+      verifiedRate: null,
+      p50LatencyMs: null,
+      p95LatencyMs: null,
+    });
   });
 });
 
-function agentRow(id: number, isActive: boolean, endpoint: string) {
+function agentRow(id: number, isActive: boolean, endpoint: string, signer: string | null = null) {
   return {
     id,
     name: `Agent ${id}`,
@@ -210,6 +276,7 @@ function agentRow(id: number, isActive: boolean, endpoint: string) {
     endpoint,
     capabilities: ['chat'],
     owner: '0x00000000000000000000000000000000000000a1',
+    signer: signer?.toLowerCase() ?? null,
     isActive,
     createdAt: new Date('2026-01-01'),
     syncedAtBlock: 1,

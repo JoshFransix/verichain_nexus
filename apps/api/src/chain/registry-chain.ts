@@ -16,6 +16,7 @@ export interface ChainAgent {
   endpoint: string;
   capabilities: string[];
   owner: string;
+  signer: string | null;
   isActive: boolean;
   createdAt: Date;
 }

@@ -9,6 +9,7 @@ contract AgentRegistry {
         string endpoint;
         string[] capabilities;
         address owner;
+        address signer;
         bool isActive;
         uint256 createdAt;
     }
@@ -24,6 +25,7 @@ contract AgentRegistry {
     );
     event AgentUpdated(uint256 indexed id, string name);
     event AgentDeactivated(uint256 indexed id);
+    event AgentSignerUpdated(uint256 indexed id, address signer);
 
     error EmptyName();
     error EmptyEndpoint();
@@ -45,7 +47,8 @@ contract AgentRegistry {
         string calldata name,
         string calldata description,
         string calldata endpoint,
-        string[] calldata capabilities
+        string[] calldata capabilities,
+        address signer
     ) external returns (uint256) {
         if (bytes(name).length == 0) revert EmptyName();
         if (bytes(endpoint).length == 0) revert EmptyEndpoint();
@@ -59,12 +62,14 @@ contract AgentRegistry {
         agent.endpoint = endpoint;
         agent.capabilities = capabilities;
         agent.owner = msg.sender;
+        agent.signer = signer;
         agent.isActive = true;
         agent.createdAt = block.timestamp;
 
         agentIds.push(agentId);
 
         emit AgentRegistered(agentId, name, msg.sender);
+        if (signer != address(0)) emit AgentSignerUpdated(agentId, signer);
 
         return agentId;
     }
@@ -87,6 +92,17 @@ contract AgentRegistry {
         agent.capabilities = capabilities;
 
         emit AgentUpdated(agentId, name);
+    }
+
+    function setAgentSigner(
+        uint256 agentId,
+        address signer
+    ) external agentExists(agentId) onlyAgentOwner(agentId) {
+        if (!agents[agentId].isActive) revert AgentInactive();
+
+        agents[agentId].signer = signer;
+
+        emit AgentSignerUpdated(agentId, signer);
     }
 
     function deactivateAgent(

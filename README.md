@@ -15,6 +15,7 @@ apps/
   web/          Next.js 16 (App Router), wagmi + viem, TanStack Query, Tailwind
   web-e2e/      Playwright tests
   api/          NestJS: chain indexer, agents API, SIWE auth, invocation gateway
+  reference-agent/  Minimal agent that signs every response (EIP-712)
 packages/
   contracts/    AgentRegistry.sol, Hardhat tests, generated typed ABI
   types/        DTOs and domain types shared by web and api
@@ -24,6 +25,7 @@ docs/adr/       Architecture decision records
 - The contract is the source of truth. Writes go from the user's wallet straight to the chain.
 - The indexer follows confirmed blocks, stores events and agent state in Postgres, and repairs itself after reorgs. See [ADR 1](docs/adr/0001-index-contract-state-into-postgres.md) and [ADR 2](docs/adr/0002-reorg-handling.md).
 - Prompts go through an authenticated gateway with SSRF protection, timeouts, rate limits and latency tracking. See [ADR 3](docs/adr/0003-invocation-gateway.md).
+- Agents can sign responses with a key registered on-chain. The gateway and the browser each verify the signature, and the browser checks against the contract, not the API. See [ADR 4](docs/adr/0004-verifiable-agent-responses.md).
 - The web app reads paginated, searchable data from the API. The ABI and DTOs are shared packages, so a contract or API change breaks the build instead of production.
 
 ## Getting started
@@ -74,6 +76,16 @@ npm run db:generate        # create a migration after editing the schema
 
 API tests run against PGlite, an in-process Postgres engine, so they need no Docker.
 
+## Running the reference agent
+
+```bash
+npm run keygen -w @verichain-nexus/reference-agent   # prints a signer key and its address
+cp apps/reference-agent/.env.example apps/reference-agent/.env
+npm run agent
+```
+
+Register an agent with endpoint `http://localhost:4000` and the printed signer address, put its id in `AGENT_ID`, and restart the agent. Calling a local endpoint needs `GATEWAY_ALLOW_PRIVATE_NETWORKS=true` in the api env.
+
 ## Deploying the contract
 
 ```bash
@@ -91,4 +103,4 @@ GitHub Actions runs `nx affected` for typecheck, lint, test and build on every p
 
 1. ~~Event indexer and paginated agents API.~~
 2. ~~Invocation gateway with SIWE auth, rate limits and latency metrics.~~
-3. Verifiable responses: agents sign responses with a key registered on-chain (EIP-712), and the UI verifies them.
+3. ~~Verifiable responses signed with EIP-712 and checked in the browser.~~

@@ -93,6 +93,22 @@ describe('IndexerService', () => {
     ]);
   });
 
+  it('tracks the response signer through registration and rotation', async () => {
+    const indexer = createIndexer();
+    const signer = '0x00000000000000000000000000000000000000Bb';
+    chain.register(0, 101, { signer });
+    chain.head = 110;
+    await syncToHead(indexer);
+    expect((await allAgents())[0].signer).toBe(signer.toLowerCase());
+
+    chain.update(0, 111, { signer: null });
+    chain.head = 120;
+    await syncToHead(indexer);
+
+    expect((await allAgents())[0].signer).toBeNull();
+    expect((await allEvents()).map((event) => event.type).sort()).toEqual(['registered', 'signer_updated']);
+  });
+
   it('is idempotent when a range is processed twice', async () => {
     const indexer = createIndexer();
     chain.register(0, 101);

@@ -1,17 +1,26 @@
 import { Module } from '@nestjs/common';
+import { sepolia } from 'viem/chains';
 import { AuthModule } from '../auth/auth.module';
 import { ENV } from '../config/config.module';
 import type { Env } from '../config/env';
 import { RateLimitModule } from '../rate-limit/rate-limit.module';
 import { AgentGateway } from './agent-gateway';
 import { INVOCATION_LIMITS, InvocationsController, type InvocationLimits } from './invocations.controller';
-import { InvocationsService } from './invocations.service';
+import { InvocationsService, RESPONSE_DOMAIN, type ResponseDomain } from './invocations.service';
 
 @Module({
   imports: [AuthModule, RateLimitModule],
   controllers: [InvocationsController],
   providers: [
     InvocationsService,
+    {
+      provide: RESPONSE_DOMAIN,
+      inject: [ENV],
+      useFactory: (env: Env): ResponseDomain => ({
+        chainId: sepolia.id,
+        contractAddress: env.CONTRACT_ADDRESS as `0x${string}`,
+      }),
+    },
     {
       provide: AgentGateway,
       inject: [ENV],

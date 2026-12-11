@@ -73,6 +73,25 @@ export const agentRegistryAbi = [
       },
       {
         "indexed": false,
+        "internalType": "address",
+        "name": "signer",
+        "type": "address"
+      }
+    ],
+    "name": "AgentSignerUpdated",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "id",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
         "internalType": "string",
         "name": "name",
         "type": "string"
@@ -128,6 +147,11 @@ export const agentRegistryAbi = [
           {
             "internalType": "address",
             "name": "owner",
+            "type": "address"
+          },
+          {
+            "internalType": "address",
+            "name": "signer",
             "type": "address"
           },
           {
@@ -192,6 +216,11 @@ export const agentRegistryAbi = [
             "type": "address"
           },
           {
+            "internalType": "address",
+            "name": "signer",
+            "type": "address"
+          },
+          {
             "internalType": "bool",
             "name": "isActive",
             "type": "bool"
@@ -253,6 +282,11 @@ export const agentRegistryAbi = [
             "type": "address"
           },
           {
+            "internalType": "address",
+            "name": "signer",
+            "type": "address"
+          },
+          {
             "internalType": "bool",
             "name": "isActive",
             "type": "bool"
@@ -308,6 +342,11 @@ export const agentRegistryAbi = [
             "type": "address"
           },
           {
+            "internalType": "address",
+            "name": "signer",
+            "type": "address"
+          },
+          {
             "internalType": "bool",
             "name": "isActive",
             "type": "bool"
@@ -360,6 +399,11 @@ export const agentRegistryAbi = [
         "internalType": "string[]",
         "name": "capabilities",
         "type": "string[]"
+      },
+      {
+        "internalType": "address",
+        "name": "signer",
+        "type": "address"
       }
     ],
     "name": "registerAgent",
@@ -370,6 +414,24 @@ export const agentRegistryAbi = [
         "type": "uint256"
       }
     ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "agentId",
+        "type": "uint256"
+      },
+      {
+        "internalType": "address",
+        "name": "signer",
+        "type": "address"
+      }
+    ],
+    "name": "setAgentSigner",
+    "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"
   },

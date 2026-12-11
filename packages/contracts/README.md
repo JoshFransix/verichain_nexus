@@ -14,8 +14,9 @@ npm run clean    # Clean artifacts
 ## Contract Functions
 
 ### Write
-- `registerAgent(name, description, endpoint, capabilities)` - Register new agent
+- `registerAgent(name, description, endpoint, capabilities, signer)` - Register new agent. `signer` is the key that signs responses, or the zero address
 - `updateAgent(id, name, description, endpoint, capabilities)` - Update agent (owner only)
+- `setAgentSigner(id, signer)` - Rotate or revoke the response signer (owner only)
 - `deactivateAgent(id)` - Deactivate agent (owner only)
 
 ### Read
@@ -36,7 +37,8 @@ await registry.registerAgent(
   "Agent Name",
   "Description",
   "https://api.example.com",
-  ["capability1", "capability2"]
+  ["capability1", "capability2"],
+  signerAddress
 );
 
 const agents = await registry.getActiveAgents();
@@ -47,6 +49,7 @@ const agents = await registry.getActiveAgents();
 - `AgentRegistered(uint256 id, string name, address owner)`
 - `AgentUpdated(uint256 id, string name)`
 - `AgentDeactivated(uint256 id)`
+- `AgentSignerUpdated(uint256 id, address signer)`
 
 ## Errors
 

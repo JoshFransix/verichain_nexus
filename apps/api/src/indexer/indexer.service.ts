@@ -166,6 +166,7 @@ export class IndexerService implements OnApplicationBootstrap, OnApplicationShut
         endpoint: agent.endpoint,
         capabilities: agent.capabilities,
         owner: agent.owner.toLowerCase(),
+        signer: agent.signer?.toLowerCase() ?? null,
         isActive: agent.isActive,
         createdAt: agent.createdAt,
         updatedAt: new Date(),

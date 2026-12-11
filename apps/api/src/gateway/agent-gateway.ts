@@ -1,3 +1,4 @@
+import { SIGNATURE_HEADER } from '@verichain-nexus/contracts';
 import type { InvocationStatus } from '@verichain-nexus/types';
 import { isIP } from 'net';
 import { performance } from 'perf_hooks';
@@ -16,11 +17,13 @@ export interface GatewayResult {
   latencyMs: number;
   output: string | null;
   error: string | null;
+  signature: string | null;
 }
 
 class ResponseTooLargeError extends Error {}
 
 const MAX_ERROR_BODY_CHARS = 500;
+export const GATEWAY_USER_AGENT = 'VeriChain-Gateway/1.0';
 
 export class AgentGateway {
   private readonly dispatcher: Agent;
@@ -42,6 +45,7 @@ export class AgentGateway {
       httpStatus: null,
       output: null,
       error: null,
+      signature: null,
       ...fields,
       latencyMs: Math.round(performance.now() - started),
     });
@@ -52,7 +56,12 @@ export class AgentGateway {
     try {
       const res = await fetch(url, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', accept: 'application/json, text/plain', ...headers },
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json, text/plain',
+          'user-agent': GATEWAY_USER_AGENT,
+          ...headers,
+        },
         body: JSON.stringify(body),
         redirect: 'error',
         signal: AbortSignal.timeout(this.options.timeoutMs),
@@ -66,7 +75,11 @@ export class AgentGateway {
           error: text.slice(0, MAX_ERROR_BODY_CHARS) || `Agent responded with ${res.status}`,
         });
       }
-      return result('success', { httpStatus: res.status, output: text });
+      return result('success', {
+        httpStatus: res.status,
+        output: text,
+        signature: res.headers.get(SIGNATURE_HEADER),
+      });
     } catch (error) {
       return result(...classify(error, this.options));
     }

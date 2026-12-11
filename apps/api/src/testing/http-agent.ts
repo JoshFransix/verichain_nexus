@@ -1,4 +1,4 @@
-import { createServer, type RequestListener, type Server } from 'http';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'http';
 import type { AddressInfo } from 'net';
 
 export interface TestAgentServer {
@@ -8,14 +8,16 @@ export interface TestAgentServer {
   close: () => Promise<void>;
 }
 
-export async function startTestAgent(handler: RequestListener): Promise<TestAgentServer> {
+export type TestAgentHandler = (req: IncomingMessage, res: ServerResponse, body: string) => void;
+
+export async function startTestAgent(handler: TestAgentHandler): Promise<TestAgentServer> {
   const requests: TestAgentServer['requests'] = [];
   const server: Server = createServer((req, res) => {
     let body = '';
     req.on('data', (chunk) => (body += chunk));
     req.on('end', () => {
       requests.push({ headers: req.headers, body });
-      handler(req, res);
+      handler(req, res, body);
     });
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));

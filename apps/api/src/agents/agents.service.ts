@@ -74,6 +74,7 @@ function toAgentDto(row: AgentRow): AgentDto {
     endpoint: row.endpoint,
     capabilities: row.capabilities,
     owner: getAddress(row.owner),
+    signer: row.signer ? getAddress(row.signer) : null,
     isActive: row.isActive,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

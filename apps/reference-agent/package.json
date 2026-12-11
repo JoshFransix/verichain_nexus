@@ -1,0 +1,15 @@
+{
+  "name": "@verichain-nexus/reference-agent",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "keygen": "tsx src/keygen.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15",
+    "vitest": "^4.1.12"
+  }
+}

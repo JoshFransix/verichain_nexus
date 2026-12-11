@@ -12,7 +12,8 @@
     "contracts:compile": "nx run contracts:compile",
     "graph": "nx graph",
     "db:up": "docker compose up -d postgres",
-    "db:generate": "nx run api:db:generate"
+    "db:generate": "nx run api:db:generate",
+    "agent": "nx run @verichain-nexus/reference-agent:start"
   },
   "private": true,
   "devDependencies": {
@@ -44,7 +45,8 @@
     "packages/*",
     "apps/web",
     "apps/api",
-    "apps/web-e2e"
+    "apps/web-e2e",
+    "apps/reference-agent"
   ],
   "dependencies": {
     "@nestjs/common": "^11.0.0",

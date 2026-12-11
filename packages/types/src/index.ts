@@ -25,12 +25,13 @@ export interface AgentDto {
   endpoint: string;
   capabilities: string[];
   owner: Address;
+  signer: Address | null;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
 }
 
-export type AgentEventType = 'registered' | 'updated' | 'deactivated';
+export type AgentEventType = 'registered' | 'updated' | 'deactivated' | 'signer_updated';
 
 export interface AgentEventDto {
   type: AgentEventType;
@@ -70,6 +71,8 @@ export type InvocationStatus =
   | 'response_too_large'
   | 'blocked_destination';
 
+export type VerificationStatus = 'verified' | 'invalid' | 'missing' | 'no_signer';
+
 export interface InvocationResultDto {
   requestId: string;
   status: InvocationStatus;
@@ -77,12 +80,15 @@ export interface InvocationResultDto {
   latencyMs: number;
   output: string | null;
   error: string | null;
+  signature: `0x${string}` | null;
+  verification: VerificationStatus | null;
 }
 
 export interface AgentStatsDto {
   windowHours: number;
   total: number;
   successRate: number | null;
+  verifiedRate: number | null;
   p50LatencyMs: number | null;
   p95LatencyMs: number | null;
 }

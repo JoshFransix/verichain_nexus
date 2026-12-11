@@ -21,6 +21,7 @@ export const agents = pgTable(
     endpoint: text('endpoint').notNull(),
     capabilities: text('capabilities').array().notNull(),
     owner: text('owner').notNull(),
+    signer: text('signer'),
     isActive: boolean('is_active').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -33,7 +34,12 @@ export const agents = pgTable(
   ],
 );
 
-export const agentEventType = pgEnum('agent_event_type', ['registered', 'updated', 'deactivated']);
+export const agentEventType = pgEnum('agent_event_type', [
+  'registered',
+  'updated',
+  'deactivated',
+  'signer_updated',
+]);
 
 export const agentEvents = pgTable(
   'agent_events',
@@ -77,6 +83,8 @@ export const invocationStatus = pgEnum('invocation_status', [
   'blocked_destination',
 ]);
 
+export const verificationStatus = pgEnum('verification_status', ['verified', 'invalid', 'missing', 'no_signer']);
+
 export const invocations = pgTable(
   'invocations',
   {
@@ -85,6 +93,7 @@ export const invocations = pgTable(
     caller: text('caller').notNull(),
     status: invocationStatus('status').notNull(),
     httpStatus: integer('http_status'),
+    verification: verificationStatus('verification'),
     latencyMs: integer('latency_ms').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },

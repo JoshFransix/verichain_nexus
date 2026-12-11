@@ -23,7 +23,8 @@ describe("AgentRegistry", function () {
         "GPT Agent",
         "AI assistant",
         "https://api.example.com/gpt",
-        ["chat", "analysis"]
+        ["chat", "analysis"],
+        ethers.ZeroAddress
       );
 
       await expect(tx)
@@ -41,19 +42,19 @@ describe("AgentRegistry", function () {
 
     it("reverts if name empty", async function () {
       await expect(
-        registry.registerAgent("", "Description", "https://api.example.com", ["chat"])
+        registry.registerAgent("", "Description", "https://api.example.com", ["chat"], ethers.ZeroAddress)
       ).to.be.revertedWithCustomError(registry, "EmptyName");
     });
 
     it("reverts if endpoint empty", async function () {
       await expect(
-        registry.registerAgent("Agent", "Description", "", ["chat"])
+        registry.registerAgent("Agent", "Description", "", ["chat"], ethers.ZeroAddress)
       ).to.be.revertedWithCustomError(registry, "EmptyEndpoint");
     });
 
     it("auto-increments IDs", async function () {
-      await registry.registerAgent("Agent 1", "First", "https://api1.com", ["chat"]);
-      await registry.registerAgent("Agent 2", "Second", "https://api2.com", ["analysis"]);
+      await registry.registerAgent("Agent 1", "First", "https://api1.com", ["chat"], ethers.ZeroAddress);
+      await registry.registerAgent("Agent 2", "Second", "https://api2.com", ["analysis"], ethers.ZeroAddress);
 
       const agent1 = await registry.getAgentById(0);
       const agent2 = await registry.getAgentById(1);
@@ -69,7 +70,7 @@ describe("AgentRegistry", function () {
         "Original Name",
         "Original Description",
         "https://original.com",
-        ["capability1"]
+        ["capability1"], ethers.ZeroAddress
       );
     });
 
@@ -141,7 +142,7 @@ describe("AgentRegistry", function () {
 
   describe("Agent Deactivation", function () {
     beforeEach(async function () {
-      await registry.registerAgent("Agent", "Description", "https://api.com", ["chat"]);
+      await registry.registerAgent("Agent", "Description", "https://api.com", ["chat"], ethers.ZeroAddress);
     });
 
     it("owner can deactivate agent", async function () {
@@ -180,19 +181,19 @@ describe("AgentRegistry", function () {
         "Agent 1",
         "First agent",
         "https://api1.com",
-        ["chat"]
+        ["chat"], ethers.ZeroAddress
       );
       await registry.connect(user2).registerAgent(
         "Agent 2",
         "Second agent",
         "https://api2.com",
-        ["analysis"]
+        ["analysis"], ethers.ZeroAddress
       );
       await registry.connect(user1).registerAgent(
         "Agent 3",
         "Third agent",
         "https://api3.com",
-        ["vision"]
+        ["vision"], ethers.ZeroAddress
       );
     });
 
@@ -244,9 +245,9 @@ describe("AgentRegistry", function () {
 
   describe("Multiple Operations", function () {
     it("handles multiple operations", async function () {
-      await registry.connect(user1).registerAgent("Agent A", "A", "https://a.com", ["a"]);
-      await registry.connect(user2).registerAgent("Agent B", "B", "https://b.com", ["b"]);
-      await registry.connect(user1).registerAgent("Agent C", "C", "https://c.com", ["c"]);
+      await registry.connect(user1).registerAgent("Agent A", "A", "https://a.com", ["a"], ethers.ZeroAddress);
+      await registry.connect(user2).registerAgent("Agent B", "B", "https://b.com", ["b"], ethers.ZeroAddress);
+      await registry.connect(user1).registerAgent("Agent C", "C", "https://c.com", ["c"], ethers.ZeroAddress);
 
       await registry.connect(user1).updateAgent(0, "Updated A", "Updated", "https://a2.com", ["a", "updated"]);
       await registry.connect(user1).deactivateAgent(2);
@@ -261,6 +262,53 @@ describe("AgentRegistry", function () {
 
       expect(allAgents[0].name).to.equal("Updated A");
       expect(allAgents[2].isActive).to.be.false;
+    });
+  });
+  describe("Response Signer", function () {
+    beforeEach(async function () {
+      await registry.registerAgent("Agent", "Description", "https://api.com", ["chat"], ethers.ZeroAddress);
+    });
+
+    it("stores the signer given at registration and emits AgentSignerUpdated", async function () {
+      await expect(
+        registry.registerAgent("Signed", "Description", "https://api.com", ["chat"], user2.address)
+      )
+        .to.emit(registry, "AgentSignerUpdated")
+        .withArgs(1, user2.address);
+
+      expect((await registry.getAgentById(1)).signer).to.equal(user2.address);
+    });
+
+    it("does not emit AgentSignerUpdated when registering without a signer", async function () {
+      await expect(
+        registry.registerAgent("Unsigned", "Description", "https://api.com", ["chat"], ethers.ZeroAddress)
+      ).not.to.emit(registry, "AgentSignerUpdated");
+    });
+
+    it("lets the owner rotate and revoke the signer", async function () {
+      await expect(registry.setAgentSigner(0, user1.address))
+        .to.emit(registry, "AgentSignerUpdated")
+        .withArgs(0, user1.address);
+      expect((await registry.getAgentById(0)).signer).to.equal(user1.address);
+
+      await registry.setAgentSigner(0, ethers.ZeroAddress);
+      expect((await registry.getAgentById(0)).signer).to.equal(ethers.ZeroAddress);
+    });
+
+    it("rejects signer changes from non-owners", async function () {
+      await expect(
+        registry.connect(user1).setAgentSigner(0, user1.address)
+      ).to.be.revertedWithCustomError(registry, "Unauthorized");
+    });
+
+    it("rejects signer changes for inactive or missing agents", async function () {
+      await registry.deactivateAgent(0);
+      await expect(
+        registry.setAgentSigner(0, user1.address)
+      ).to.be.revertedWithCustomError(registry, "AgentInactive");
+      await expect(
+        registry.setAgentSigner(999, user1.address)
+      ).to.be.revertedWithCustomError(registry, "AgentNotFound");
     });
   });
 });

@@ -6,6 +6,7 @@ import {
   createPublicClient,
   getAbiItem,
   http,
+  zeroAddress,
   type Address,
   type PublicClient,
 } from 'viem';
@@ -16,12 +17,14 @@ const eventTypes: Record<string, AgentEventType> = {
   AgentRegistered: 'registered',
   AgentUpdated: 'updated',
   AgentDeactivated: 'deactivated',
+  AgentSignerUpdated: 'signer_updated',
 };
 
 const registryEvents = [
   getAbiItem({ abi: agentRegistryAbi, name: 'AgentRegistered' }),
   getAbiItem({ abi: agentRegistryAbi, name: 'AgentUpdated' }),
   getAbiItem({ abi: agentRegistryAbi, name: 'AgentDeactivated' }),
+  getAbiItem({ abi: agentRegistryAbi, name: 'AgentSignerUpdated' }),
 ];
 
 export class ViemRegistryChain implements RegistryChain {
@@ -92,6 +95,7 @@ export class ViemRegistryChain implements RegistryChain {
           endpoint: agent.endpoint,
           capabilities: [...agent.capabilities],
           owner: agent.owner,
+          signer: agent.signer === zeroAddress ? null : agent.signer,
           isActive: agent.isActive,
           createdAt: new Date(Number(agent.createdAt) * 1000),
         });

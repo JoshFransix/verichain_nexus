@@ -43,6 +43,7 @@ describe('AgentGateway', () => {
     const forwarded = agent.requests.at(-1);
     expect(JSON.parse(forwarded?.body ?? '')).toEqual({ prompt: 'hi' });
     expect(forwarded?.headers['x-verichain-request-id']).toBe('req-1');
+    expect(forwarded?.headers['user-agent']).toBe('VeriChain-Gateway/1.0');
   });
 
   it('reports non-2xx responses without passing the body through as output', async () => {

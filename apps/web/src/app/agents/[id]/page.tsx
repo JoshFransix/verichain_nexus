@@ -10,12 +10,14 @@ import { ExternalLink } from 'lucide-react'
 import { useAgent } from '@/hooks/use-agents'
 import { isNotFound } from '@/lib/api'
 import { AgentConsole } from '@/components/agents/agent-console'
+import { AgentSignerCard } from '@/components/agents/agent-signer-card'
 import { AgentStats } from '@/components/agents/agent-stats'
 
 const EVENT_LABELS: Record<AgentEventDto['type'], string> = {
   registered: 'Registered',
   updated: 'Updated',
   deactivated: 'Deactivated',
+  signer_updated: 'Signer changed',
 }
 
 function parseAgentId(raw: unknown): number | null {
@@ -154,6 +156,8 @@ export default function AgentDetailPage() {
           </ol>
         </CardContent>
       </Card>
+
+      <AgentSignerCard agentId={agent.id} owner={agent.owner} signer={agent.signer} isActive={agent.isActive} />
 
       <AgentStats agentId={agent.id} />
 
