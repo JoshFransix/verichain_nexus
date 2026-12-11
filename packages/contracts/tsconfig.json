@@ -10,6 +10,8 @@
     },
     "include": [
         "./scripts",
+        "./src",
+        "./typechain-types",
         "./test",
         "./hardhat.config.ts"
     ],

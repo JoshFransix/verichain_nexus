@@ -4,10 +4,10 @@ import { AgentCard } from './agent-card'
 import { Input } from '@/components/ui/input'
 import { Search } from 'lucide-react'
 import { useAppStore } from '@/store'
-import type { Agent } from '@/lib/types'
+import type { Agent } from '@verichain-nexus/types'
 
 interface AgentListProps {
-  agents: Agent[]
+  agents: readonly Agent[]
   isLoading?: boolean
 }
 

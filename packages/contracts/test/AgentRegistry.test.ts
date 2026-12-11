@@ -114,6 +114,29 @@ describe("AgentRegistry", function () {
         )
       ).to.be.revertedWithCustomError(registry, "AgentInactive");
     });
+
+    it("reverts with AgentNotFound when updating a non-existent agent", async function () {
+      await expect(
+        registry.updateAgent(999, "Name", "Desc", "https://x.com", ["x"])
+      ).to.be.revertedWithCustomError(registry, "AgentNotFound");
+    });
+
+    it("rejects empty name and endpoint on update", async function () {
+      await expect(
+        registry.updateAgent(0, "", "Desc", "https://x.com", ["x"])
+      ).to.be.revertedWithCustomError(registry, "EmptyName");
+      await expect(
+        registry.updateAgent(0, "Name", "Desc", "", ["x"])
+      ).to.be.revertedWithCustomError(registry, "EmptyEndpoint");
+    });
+
+    it("emits AgentUpdated", async function () {
+      await expect(
+        registry.updateAgent(0, "New Name", "Desc", "https://x.com", ["x"])
+      )
+        .to.emit(registry, "AgentUpdated")
+        .withArgs(0, "New Name");
+    });
   });
 
   describe("Agent Deactivation", function () {
@@ -142,6 +165,12 @@ describe("AgentRegistry", function () {
       await expect(
         registry.deactivateAgent(0)
       ).to.be.revertedWithCustomError(registry, "AgentInactive");
+    });
+
+    it("reverts with AgentNotFound when deactivating a non-existent agent", async function () {
+      await expect(
+        registry.deactivateAgent(999)
+      ).to.be.revertedWithCustomError(registry, "AgentNotFound");
     });
   });
 

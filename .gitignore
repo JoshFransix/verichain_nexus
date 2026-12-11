@@ -55,3 +55,9 @@ out
 .env.production.local
 
 test-output
+
+# Hardhat build output
+packages/contracts/artifacts
+packages/contracts/cache
+packages/contracts/typechain-types
+*.tsbuildinfo

@@ -3,10 +3,12 @@
   "version": "0.0.0",
   "license": "MIT",
   "scripts": {
+    "dev": "nx run-many -t dev serve -p @verichain-nexus/web api --parallel",
     "web": "nx dev @verichain-nexus/web",
     "api": "nx serve api",
-    "dev": "nx run-many --target=serve --projects=api,@verichain-nexus/web --parallel",
-    "build": "nx run-many --target=build --all",
+    "build": "nx run-many -t build",
+    "test": "nx run-many -t test",
+    "lint": "nx run-many -t lint",
     "contracts:compile": "nx run contracts:compile",
     "graph": "nx graph"
   },
@@ -38,19 +40,21 @@
   },
   "workspaces": [
     "packages/*",
-    "web",
+    "apps/web",
     "apps/api",
-    "apps/api-e2e"
+    "apps/web-e2e"
   ],
   "dependencies": {
     "@nestjs/common": "^11.0.0",
     "@nestjs/core": "^11.0.0",
     "@nestjs/platform-express": "^11.0.0",
-    "axios": "^1.6.0",
     "next": "~16.1.6",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "reflect-metadata": "^0.1.13",
     "rxjs": "^7.8.0"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

@@ -10,7 +10,7 @@ export function truncateAddress(address: string, length = 6): string {
   return `${address.slice(0, length)}...${address.slice(-4)}`
 }
 
-export function formatCapabilities(capabilities: string[]): string {
+export function formatCapabilities(capabilities: readonly string[]): string {
   return capabilities.join(', ')
 }
 

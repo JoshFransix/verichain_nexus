@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { useWriteContract, useWaitForTransactionReceipt, useChainId, useSwitchChain } from 'wagmi'
@@ -10,7 +10,14 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { parseCapabilities } from '@/lib/utils'
 import { agentRegistryContract } from '@/lib/web3/contract'
-import type { AgentInput } from '@/lib/types'
+import type { AgentInput } from '@verichain-nexus/types'
+
+function describeWriteError(error: Error): string {
+  if (/user rejected/i.test(error.message)) return 'Transaction rejected in wallet.'
+  const reason = error.message.match(/following reason:\s*\n([^\n]+)/)
+  if (reason) return reason[1].trim()
+  return error.message.split('\n').find((line) => line.trim()) ?? error.message
+}
 
 export function AgentRegistrationForm() {
   const router = useRouter()
@@ -22,9 +29,8 @@ export function AgentRegistrationForm() {
   })
   const [capabilitiesInput, setCapabilitiesInput] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const [pendingSubmit, setPendingSubmit] = useState(false)
 
-  const { writeContract, data: hash, error, isPending, reset } = useWriteContract()
+  const { writeContract, data: hash, isPending, reset } = useWriteContract()
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash })
   const chainId = useChainId()
   const { switchChain, isPending: isSwitching } = useSwitchChain()
@@ -32,54 +38,32 @@ export function AgentRegistrationForm() {
 
   useEffect(() => {
     if (isSuccess) {
-      toast.success('Agent registered successfully!')
+      toast.success('Agent registered')
       router.push('/agents')
     }
   }, [isSuccess, router])
 
-  useEffect(() => {
-    if (hash && !isSuccess) {
-      toast.info('Transaction submitted', {
-        description: hash,
-        duration: 8000,
-      })
-    }
-  }, [hash])
-
-  useEffect(() => {
-    if (!error) return
-    const msg = error.message.includes('User rejected') || error.message.includes('user rejected')
-      ? 'Transaction rejected in wallet.'
-      : (() => {
-          const reasonMatch = error.message.match(/following reason:\s*\n([^\n]+)/)
-          if (reasonMatch) return reasonMatch[1].trim()
-          const firstLine = error.message.split('\n').find(l => l.trim())
-          return firstLine ?? error.message
-        })()
-    toast.error(msg)
-  }, [error])
-
-  // Once chain switches to Sepolia, auto-submit if user was waiting
-  useEffect(() => {
-    if (pendingSubmit && !isWrongNetwork) {
-      setPendingSubmit(false)
-      submitToContract()
-    }
-  }, [chainId]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const submitToContract = useCallback(() => {
-    writeContract({
-      ...agentRegistryContract,
-      functionName: 'registerAgent',
-      chainId: sepolia.id,
-      args: [
-        formData.name,
-        formData.description,
-        formData.endpoint,
-        parseCapabilities(capabilitiesInput),
-      ],
-    })
-  }, [writeContract, formData, capabilitiesInput])
+  const submitToContract = () => {
+    writeContract(
+      {
+        ...agentRegistryContract,
+        functionName: 'registerAgent',
+        chainId: sepolia.id,
+        args: [
+          formData.name,
+          formData.description,
+          formData.endpoint,
+          parseCapabilities(capabilitiesInput),
+        ],
+      },
+      {
+        onSuccess: (txHash) => {
+          toast.info('Transaction submitted', { description: txHash, duration: 8000 })
+        },
+        onError: (error) => toast.error(describeWriteError(error)),
+      },
+    )
+  }
 
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {}
@@ -109,9 +93,14 @@ export function AgentRegistrationForm() {
     if (!validateForm()) return
 
     if (isWrongNetwork) {
-      setPendingSubmit(true)
       toast.warning('Switching to Sepolia testnet...')
-      switchChain({ chainId: sepolia.id })
+      switchChain(
+        { chainId: sepolia.id },
+        {
+          onSuccess: submitToContract,
+          onError: () => toast.error('Network switch was cancelled.'),
+        },
+      )
       return
     }
 
@@ -148,10 +137,11 @@ export function AgentRegistrationForm() {
           />
           
           <div className="space-y-1">
-            <label className="text-sm font-medium text-foreground">
+            <label htmlFor="agent-description" className="text-sm font-medium text-foreground">
               Description
             </label>
             <textarea
+              id="agent-description"
               className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
               placeholder="Describe what your agent does..."
               value={formData.description}

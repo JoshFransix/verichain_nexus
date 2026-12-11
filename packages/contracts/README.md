@@ -5,9 +5,9 @@ Solidity smart contract for managing AI agent registrations.
 ## Usage
 
 ```bash
-npm run compile  # Compile contracts
+npm run compile  # Compile and regenerate src/agent-registry-abi.ts
 npm run test     # Run tests
-npm run deploy   # Deploy (adjust network in hardhat.config.ts)
+npm run deploy   # Deploy to Sepolia (needs .env)
 npm run clean    # Clean artifacts
 ```
 

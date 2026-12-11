@@ -1,37 +1,19 @@
-export interface User {
-  id: string;
-  address: string;
-  createdAt: Date;
-}
-
-export interface Transaction {
-  id: string;
-  from: string;
-  to: string;
-  amount: number;
-  timestamp: Date;
-}
-
-export type Status = 'pending' | 'completed' | 'failed';
+export type Address = `0x${string}`;
 
 export interface Agent {
-  id: number;
+  id: bigint;
   name: string;
   description: string;
   endpoint: string;
-  capabilities: string[];
-  owner: string;
+  capabilities: readonly string[];
+  owner: Address;
   isActive: boolean;
-  createdAt: number;
+  createdAt: bigint;
 }
 
-export interface RegisterAgentParams {
+export interface AgentInput {
   name: string;
   description: string;
   endpoint: string;
   capabilities: string[];
-}
-
-export interface UpdateAgentParams extends RegisterAgentParams {
-  id: number;
 }

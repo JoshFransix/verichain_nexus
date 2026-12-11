@@ -1,29 +1,53 @@
 {
-    "name": "contracts",
-    "$schema": "../../node_modules/nx/schemas/project-schema.json",
-    "sourceRoot": "packages/contracts",
-    "projectType": "library",
-    "targets": {
-        "compile": {
-            "executor": "nx:run-commands",
-            "options": {
-                "command": "npm run compile",
-                "cwd": "packages/contracts"
-            }
-        },
-        "test": {
-            "executor": "nx:run-commands",
-            "options": {
-                "command": "npm run test",
-                "cwd": "packages/contracts"
-            }
-        },
-        "clean": {
-            "executor": "nx:run-commands",
-            "options": {
-                "command": "npm run clean",
-                "cwd": "packages/contracts"
-            }
-        }
+  "name": "contracts",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/contracts",
+  "projectType": "library",
+  "targets": {
+    "compile": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "npm run compile",
+        "cwd": "packages/contracts"
+      },
+      "outputs": [
+        "{projectRoot}/artifacts",
+        "{projectRoot}/typechain-types",
+        "{projectRoot}/src/agent-registry-abi.ts"
+      ],
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/contracts/**/*",
+        "{projectRoot}/hardhat.config.ts",
+        "{projectRoot}/scripts/export-abi.ts"
+      ]
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "npm run test",
+        "cwd": "packages/contracts"
+      },
+      "dependsOn": [
+        "compile"
+      ]
+    },
+    "clean": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "npm run clean",
+        "cwd": "packages/contracts"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        "compile"
+      ],
+      "options": {
+        "command": "tsc --noEmit -p tsconfig.json",
+        "cwd": "packages/contracts"
+      }
     }
+  }
 }

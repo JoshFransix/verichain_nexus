@@ -5,31 +5,6 @@ import { useReadContract } from 'wagmi'
 import { toast } from 'sonner'
 import { AgentList } from '@/components/agents/agent-list'
 import { agentRegistryContract } from '@/lib/web3/contract'
-import type { Agent } from '@/lib/types'
-
-type ContractAgent = {
-  id: bigint
-  name: string
-  description: string
-  endpoint: string
-  capabilities: string[]
-  owner: `0x${string}`
-  isActive: boolean
-  createdAt: bigint
-}
-
-function mapAgents(data: readonly ContractAgent[]): Agent[] {
-  return data.map((a) => ({
-    id: a.id,
-    name: a.name,
-    description: a.description,
-    endpoint: a.endpoint,
-    capabilities: [...a.capabilities],
-    owner: a.owner,
-    isActive: a.isActive,
-    createdAt: a.createdAt,
-  }))
-}
 
 export default function AgentsPage() {
   const { data, isLoading, isError } = useReadContract({
@@ -45,8 +20,6 @@ export default function AgentsPage() {
     }
   }, [isError])
 
-  const agents: Agent[] = data ? mapAgents(data as ContractAgent[]) : []
-
   return (
     <div className="space-y-6">
       <div>
@@ -56,7 +29,7 @@ export default function AgentsPage() {
         </p>
       </div>
 
-      <AgentList agents={agents} isLoading={isLoading} />
+      <AgentList agents={data ?? []} isLoading={isLoading} />
     </div>
   )
 }

@@ -5,33 +5,8 @@ import { AgentList } from '@/components/agents/agent-list'
 import { Button } from '@/components/ui/button'
 import { agentRegistryContract } from '@/lib/web3/contract'
 import { WalletConnect } from '@/components/layout/wallet-connect'
-import type { Agent } from '@/lib/types'
 import Link from 'next/link'
 import { Plus } from 'lucide-react'
-
-type ContractAgent = {
-  id: bigint
-  name: string
-  description: string
-  endpoint: string
-  capabilities: string[]
-  owner: `0x${string}`
-  isActive: boolean
-  createdAt: bigint
-}
-
-function mapAgents(data: readonly ContractAgent[]): Agent[] {
-  return data.map((a) => ({
-    id: a.id,
-    name: a.name,
-    description: a.description,
-    endpoint: a.endpoint,
-    capabilities: [...a.capabilities],
-    owner: a.owner,
-    isActive: a.isActive,
-    createdAt: a.createdAt,
-  }))
-}
 
 export default function MyAgentsPage() {
   const { address, isConnected } = useAccount()
@@ -39,11 +14,11 @@ export default function MyAgentsPage() {
   const { data, isLoading } = useReadContract({
     ...agentRegistryContract,
     functionName: 'getAgentsByOwner',
-    args: [address!],
+    args: address ? [address] : undefined,
     query: { enabled: !!address },
   })
 
-  const agents: Agent[] = data ? mapAgents(data as ContractAgent[]) : []
+  const agents = data ?? []
 
   if (!isConnected || !address) {
     return (

@@ -6,6 +6,7 @@ dotenv.config();
 
 const SEPOLIA_RPC_URL = process.env.SEPOLIA_RPC_URL || "";
 const PRIVATE_KEY = process.env.PRIVATE_KEY || "";
+const hasValidKey = /^(0x)?[0-9a-fA-F]{64}$/.test(PRIVATE_KEY);
 
 const config: HardhatUserConfig = {
   solidity: {
@@ -21,7 +22,7 @@ const config: HardhatUserConfig = {
   networks: {
     sepolia: {
       url: SEPOLIA_RPC_URL,
-      accounts: PRIVATE_KEY ? [PRIVATE_KEY] : [],
+      accounts: hasValidKey ? [PRIVATE_KEY] : [],
     },
   },
   paths: {

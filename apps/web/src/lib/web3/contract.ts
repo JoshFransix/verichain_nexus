@@ -1,14 +1,12 @@
-import { AGENT_REGISTRY_ABI } from './abi'
+import { agentRegistryAbi } from '@verichain-nexus/contracts'
 
-if (!process.env.NEXT_PUBLIC_CONTRACT_ADDRESS) {
-  throw new Error('NEXT_PUBLIC_CONTRACT_ADDRESS is not set')
+const address = process.env.NEXT_PUBLIC_CONTRACT_ADDRESS
+
+if (!address || !/^0x[0-9a-fA-F]{40}$/.test(address)) {
+  throw new Error('NEXT_PUBLIC_CONTRACT_ADDRESS is missing or not a valid address')
 }
 
-export const CONTRACT_ADDRESS = process.env.NEXT_PUBLIC_CONTRACT_ADDRESS as `0x${string}`
-
 export const agentRegistryContract = {
-  address: CONTRACT_ADDRESS,
-  abi: AGENT_REGISTRY_ABI,
+  address: address as `0x${string}`,
+  abi: agentRegistryAbi,
 } as const
-
-export { AGENT_REGISTRY_ABI }

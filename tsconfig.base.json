@@ -23,10 +23,10 @@
     ],
     "paths": {
       "@verichain-nexus/types": [
-        "packages/types/src/index.ts"
+        "./packages/types/src/index.ts"
       ],
       "@verichain-nexus/contracts": [
-        "packages/contracts/index.ts"
+        "./packages/contracts/src/index.ts"
       ]
     }
   }

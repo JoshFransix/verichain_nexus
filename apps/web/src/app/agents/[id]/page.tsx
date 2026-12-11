@@ -11,22 +11,24 @@ import { Badge } from '@/components/ui/badge'
 import { truncateAddress } from '@/lib/utils'
 import { ExternalLink, Send } from 'lucide-react'
 import { agentRegistryContract } from '@/lib/web3/contract'
-import type { Agent } from '@/lib/types'
+
+function parseAgentId(raw: unknown): bigint | null {
+  return typeof raw === 'string' && /^\d+$/.test(raw) ? BigInt(raw) : null
+}
 
 export default function AgentDetailPage() {
   const params = useParams()
-  const agentId = BigInt(params.id as string)
+  const agentId = parseAgentId(params.id)
   const [prompt, setPrompt] = useState('')
   const [response, setResponse] = useState<string | null>(null)
   const [isInteracting, setIsInteracting] = useState(false)
 
-  const { data, isLoading, isError } = useReadContract({
+  const { data: agent, isLoading, isError } = useReadContract({
     ...agentRegistryContract,
     functionName: 'getAgentById',
-    args: [agentId],
+    args: agentId === null ? undefined : [agentId],
+    query: { enabled: agentId !== null },
   })
-
-  const agent = data as Agent | undefined
 
   const handleRunAgent = async () => {
     if (!prompt.trim() || !agent) return

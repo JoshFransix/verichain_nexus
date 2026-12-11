@@ -75,7 +75,7 @@ contract AgentRegistry {
         string calldata description,
         string calldata endpoint,
         string[] calldata capabilities
-    ) external onlyAgentOwner(agentId) agentExists(agentId) {
+    ) external agentExists(agentId) onlyAgentOwner(agentId) {
         if (bytes(name).length == 0) revert EmptyName();
         if (bytes(endpoint).length == 0) revert EmptyEndpoint();
         if (!agents[agentId].isActive) revert AgentInactive();
@@ -91,7 +91,7 @@ contract AgentRegistry {
 
     function deactivateAgent(
         uint256 agentId
-    ) external onlyAgentOwner(agentId) agentExists(agentId) {
+    ) external agentExists(agentId) onlyAgentOwner(agentId) {
         if (!agents[agentId].isActive) revert AgentInactive();
 
         agents[agentId].isActive = false;

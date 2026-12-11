@@ -1,22 +1,21 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useSyncExternalStore } from 'react'
 import { useAccount, useConnect, useDisconnect } from 'wagmi'
 import { Button } from '@/components/ui/button'
 import { truncateAddress } from '@/lib/utils'
 import { Wallet, ChevronDown } from 'lucide-react'
+
+const subscribeNoop = () => () => {}
 
 export function WalletConnect() {
   const { address, isConnected } = useAccount()
   const { connect, connectors, isPending } = useConnect()
   const { disconnect } = useDisconnect()
   const [open, setOpen] = useState(false)
-  const [mounted, setMounted] = useState(false)
+  const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false)
   const ref = useRef<HTMLDivElement>(null)
 
-  useEffect(() => { setMounted(true) }, [])
-
-  // Close dropdown when clicking outside
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) {
@@ -51,7 +50,7 @@ export function WalletConnect() {
     )
   }
 
-  // Deduplicate connectors by name (wagmi can register duplicates)
+  // wagmi can register the same wallet twice (EIP-6963 plus explicit connector)
   const uniqueConnectors = connectors.filter(
     (c, i, arr) => arr.findIndex((x) => x.name === c.name) === i
   )

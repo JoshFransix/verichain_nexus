@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { formatCapabilities, truncateAddress } from '@/lib/utils'
 import { ExternalLink, Play } from 'lucide-react'
-import type { Agent } from '@/lib/types'
+import type { Agent } from '@verichain-nexus/types'
 
 interface AgentCardProps {
   agent: Agent
