@@ -12,7 +12,7 @@ export function Header() {
         <div className="flex items-center space-x-8">
           <Link href="/" className="flex items-center space-x-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
-              <span className="font-bold text-primary-foreground">V</span>
+              <span className="font-bold text-primary-foreground">VC</span>
             </div>
             <span className="text-xl font-bold text-foreground">VeriChain Nexus</span>
           </Link>
