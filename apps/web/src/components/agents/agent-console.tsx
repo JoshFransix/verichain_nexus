@@ -2,17 +2,20 @@
 
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Send } from 'lucide-react'
+import { CornerDownLeft, TerminalSquare } from 'lucide-react'
 import { useAccount } from 'wagmi'
 import type { InvocationResultDto, InvocationStatus } from '@verichain-nexus/types'
 import type { Address } from 'viem'
 import { WalletConnect } from '@/components/layout/wallet-connect'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
+import { Card, CardHeader } from '@/components/ui/card'
+import { CopyButton } from '@/components/ui/hash'
+import { Textarea } from '@/components/ui/input'
 import { useOnChainSigner } from '@/hooks/use-response-verification'
 import { useSession, useSignIn } from '@/hooks/use-session'
 import { ApiError, invokeAgent } from '@/lib/api'
+import { formatMs, truncateAddress } from '@/lib/utils'
 import { VerificationBadge } from './verification-badge'
 
 const STATUS_LABELS: Record<InvocationStatus, string> = {
@@ -22,6 +25,13 @@ const STATUS_LABELS: Record<InvocationStatus, string> = {
   network_error: 'Could not reach the agent',
   response_too_large: 'Response too large',
   blocked_destination: 'Endpoint not allowed',
+}
+
+const MAX_ENTRIES = 20
+
+interface Entry {
+  prompt: string
+  result: InvocationResultDto
 }
 
 interface AgentConsoleProps {
@@ -36,9 +46,14 @@ export function AgentConsole({ agentId, isActive }: AgentConsoleProps) {
   const signIn = useSignIn()
   const { signer, isPending: isSignerLoading } = useOnChainSigner(agentId)
   const [prompt, setPrompt] = useState('')
+  const [entries, setEntries] = useState<Entry[]>([])
 
   const invoke = useMutation({
     mutationFn: (text: string) => invokeAgent(agentId, text),
+    onSuccess: (result, text) => {
+      setEntries((prev) => [{ prompt: text, result }, ...prev].slice(0, MAX_ENTRIES))
+      setPrompt('')
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['agent-stats', agentId] }),
   })
 
@@ -49,93 +64,124 @@ export function AgentConsole({ agentId, isActive }: AgentConsoleProps) {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Interact with Agent</CardTitle>
-        <CardDescription>
-          Prompts go through the VeriChain gateway, which enforces timeouts and rate limits and records latency.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
+      <CardHeader
+        title="Console"
+        description="Prompts go through the gateway. Signed responses are verified in your browser."
+        action={
+          session && (
+            <Badge tone="neutral" className="font-mono" title={session.address}>
+              {truncateAddress(session.address, 5)}
+            </Badge>
+          )
+        }
+      />
+      <div className="space-y-4 p-5">
         {!isActive ? (
-          <p className="text-sm text-muted-foreground">This agent is inactive and cannot receive prompts.</p>
+          <Notice>This agent is inactive and cannot receive prompts.</Notice>
         ) : !isConnected ? (
-          <div className="flex items-center justify-between gap-4">
-            <p className="text-sm text-muted-foreground">Connect a wallet to send prompts.</p>
-            <WalletConnect />
-          </div>
+          <Notice action={<WalletConnect compact />}>Connect a wallet to send prompts.</Notice>
         ) : !session ? (
-          <div className="flex items-center justify-between gap-4">
-            <p className="text-sm text-muted-foreground">
-              Sign a message to prove you own this wallet. It costs no gas.
-            </p>
-            <Button onClick={() => signIn.mutate()} isLoading={signIn.isPending || isSessionLoading}>
-              Sign in with Ethereum
-            </Button>
-          </div>
+          <Notice
+            action={
+              <Button size="sm" onClick={() => signIn.mutate()} isLoading={signIn.isPending || isSessionLoading}>
+                Sign in with Ethereum
+              </Button>
+            }
+          >
+            Sign a message to prove you own this wallet. It costs no gas.
+          </Notice>
         ) : (
           <form
-            className="space-y-2"
             onSubmit={(e) => {
               e.preventDefault()
               submit()
             }}
           >
-            <Input
+            <Textarea
               label="Prompt"
-              placeholder="Enter your prompt here..."
+              placeholder="Ask the agent something"
+              rows={3}
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                  e.preventDefault()
+                  submit()
+                }
+              }}
               disabled={invoke.isPending}
               maxLength={4000}
             />
-            <Button
-              type="submit"
-              disabled={!prompt.trim() || invoke.isPending}
-              isLoading={invoke.isPending}
-              className="flex items-center space-x-2"
-            >
-              <Send className="h-4 w-4" />
-              <span>{invoke.isPending ? 'Sending...' : 'Send'}</span>
-            </Button>
+            <div className="mt-2 flex items-center justify-between gap-4">
+              <span className="text-xs text-muted-foreground">
+                <kbd className="rounded border px-1 font-mono text-[10px]">Ctrl</kbd> +{' '}
+                <kbd className="rounded border px-1 font-mono text-[10px]">Enter</kbd> to send
+              </span>
+              <Button type="submit" size="sm" disabled={!prompt.trim()} isLoading={invoke.isPending}>
+                {!invoke.isPending && <CornerDownLeft />}
+                {invoke.isPending ? 'Sending' : 'Send'}
+              </Button>
+            </div>
           </form>
         )}
 
         {signIn.error && <p className="text-sm text-destructive">{describeError(signIn.error)}</p>}
         {invoke.error && <p className="text-sm text-destructive">{describeError(invoke.error)}</p>}
-        {invoke.data && (
-          <InvocationResult
-            agentId={agentId}
-            prompt={invoke.variables ?? ''}
-            result={invoke.data}
-            signer={signer}
-            isSignerLoading={isSignerLoading}
-            onClear={() => invoke.reset()}
-          />
+
+        {entries.length > 0 ? (
+          <ol className="space-y-3">
+            {entries.map((entry) => (
+              <InvocationResult
+                key={entry.result.requestId}
+                agentId={agentId}
+                entry={entry}
+                signer={signer}
+                isSignerLoading={isSignerLoading}
+              />
+            ))}
+          </ol>
+        ) : (
+          isActive &&
+          session && (
+            <div className="flex items-center gap-2 rounded-md border border-dashed px-4 py-6 text-sm text-muted-foreground">
+              <TerminalSquare className="h-4 w-4" aria-hidden />
+              Responses from this session appear here.
+            </div>
+          )
         )}
-      </CardContent>
+      </div>
     </Card>
+  )
+}
+
+function Notice({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-3 rounded-md border bg-muted/40 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-sm text-muted-foreground">{children}</p>
+      {action}
+    </div>
   )
 }
 
 interface InvocationResultProps {
   agentId: number
-  prompt: string
-  result: InvocationResultDto
+  entry: Entry
   signer: Address | null
   isSignerLoading: boolean
-  onClear: () => void
 }
 
-function InvocationResult({ agentId, prompt, result, signer, isSignerLoading, onClear }: InvocationResultProps) {
+function InvocationResult({ agentId, entry: { prompt, result }, signer, isSignerLoading }: InvocationResultProps) {
   const ok = result.status === 'success'
+  const body = (ok ? result.output : result.error) ?? ''
+
   return (
-    <div className="p-4 rounded-md border bg-muted border-border space-y-2">
-      <div className="flex items-center justify-between text-sm">
-        <div className="flex items-center gap-3">
-          <span className={ok ? 'font-medium' : 'font-medium text-destructive'}>
+    <li className="animate-fade-in overflow-hidden rounded-md border">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-3 py-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone={ok ? 'success' : 'danger'} dot>
             {STATUS_LABELS[result.status]}
-            {result.httpStatus !== null && ` (HTTP ${result.httpStatus})`}
-          </span>
+            {result.httpStatus !== null && ` ${result.httpStatus}`}
+          </Badge>
           {ok && (
             <VerificationBadge
               agentId={agentId}
@@ -148,16 +194,20 @@ function InvocationResult({ agentId, prompt, result, signer, isSignerLoading, on
             />
           )}
         </div>
-        <div className="flex items-center gap-4 text-xs text-muted-foreground">
-          <span>{result.latencyMs} ms</span>
-          <button type="button" onClick={onClear} className="hover:text-foreground transition-colors">
-            Clear
-          </button>
-        </div>
+        <span className="font-mono text-xs text-muted-foreground">{formatMs(result.latencyMs)}</span>
       </div>
-      <p className="text-sm whitespace-pre-wrap font-mono break-words">{ok ? result.output : result.error}</p>
-      <p className="text-xs text-muted-foreground font-mono">request {result.requestId}</p>
-    </div>
+      <div className="space-y-2 px-3 py-3 font-mono text-[13px]">
+        <p className="whitespace-pre-wrap break-words text-muted-foreground">
+          <span className="select-none text-primary">&gt; </span>
+          {prompt}
+        </p>
+        <p className={ok ? 'whitespace-pre-wrap break-words' : 'whitespace-pre-wrap break-words text-destructive'}>{body}</p>
+      </div>
+      <div className="flex items-center justify-between gap-2 border-t px-3 py-1.5 font-mono text-[11px] text-muted-foreground">
+        <span className="truncate">request {result.requestId}</span>
+        {ok && body && <CopyButton value={body} />}
+      </div>
+    </li>
   )
 }
 

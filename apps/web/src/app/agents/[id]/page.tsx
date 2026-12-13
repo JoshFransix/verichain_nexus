@@ -1,25 +1,21 @@
 'use client'
 
 import { useEffect } from 'react'
+import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import type { AgentEventDto } from '@verichain-nexus/types'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { SearchX, ServerCrash } from 'lucide-react'
+import { AgentConsole } from '@/components/agents/agent-console'
+import { AgentHistory } from '@/components/agents/agent-history'
+import { AgentDetails, AgentHeader } from '@/components/agents/agent-overview'
+import { AgentSignerCard } from '@/components/agents/agent-signer-card'
+import { AgentStats } from '@/components/agents/agent-stats'
+import { IndexingStatusCard } from '@/components/agents/indexing-status-card'
+import { buttonVariants } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
 import { useAgent } from '@/hooks/use-agents'
 import { useOnChainAgent } from '@/hooks/use-on-chain-agent'
 import { isNotFound } from '@/lib/api'
 import { clearPendingAgents, usePendingAgents } from '@/lib/pending-agents'
-import { AgentConsole } from '@/components/agents/agent-console'
-import { AgentOverview } from '@/components/agents/agent-overview'
-import { AgentSignerCard } from '@/components/agents/agent-signer-card'
-import { AgentStats } from '@/components/agents/agent-stats'
-import { IndexingStatusCard } from '@/components/agents/indexing-status-card'
-
-const EVENT_LABELS: Record<AgentEventDto['type'], string> = {
-  registered: 'Registered',
-  updated: 'Updated',
-  deactivated: 'Deactivated',
-  signer_updated: 'Signer changed',
-}
 
 function parseAgentId(raw: unknown): number | null {
   return typeof raw === 'string' && /^\d{1,15}$/.test(raw) ? Number(raw) : null
@@ -45,81 +41,73 @@ export default function AgentDetailPage() {
     const placeholder = notIndexed ? (pending ?? onChain.data) : undefined
     if (placeholder) {
       return (
-        <div className="max-w-4xl mx-auto space-y-6">
-          <AgentOverview agent={placeholder} indexing />
-          <IndexingStatusCard blockNumber={pending?.blockNumber} transactionHash={pending?.transactionHash} />
-        </div>
+        <>
+          <AgentHeader agent={placeholder} indexing registrationTx={pending?.transactionHash} />
+          <div className="grid gap-6 lg:grid-cols-3">
+            <div className="lg:col-span-2">
+              <IndexingStatusCard blockNumber={pending?.blockNumber} transactionHash={pending?.transactionHash} />
+            </div>
+            <AgentDetails agent={placeholder} />
+          </div>
+        </>
       )
     }
 
+    const unreachable = agentId !== null && !notIndexed
     return (
-      <div className="text-center py-12">
-        <h1 className="text-2xl font-bold">Agent Not Found</h1>
-        <p className="text-muted-foreground mt-2">
-          {agentId === null
+      <EmptyState
+        as="h1"
+        icon={unreachable ? ServerCrash : SearchX}
+        title={unreachable ? 'Registry unavailable' : 'Agent not found'}
+        description={
+          agentId === null
             ? 'That is not a valid agent id.'
-            : notIndexed
-              ? 'No agent with this id exists in the registry.'
-              : 'The registry API could not be reached.'}
-        </p>
-      </div>
+            : unreachable
+              ? 'The registry API could not be reached. Try again shortly.'
+              : 'No agent with this id exists in the registry.'
+        }
+        action={
+          <Link href="/agents" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+            Back to agents
+          </Link>
+        }
+        className="mx-auto mt-6 max-w-xl"
+      />
     )
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <AgentOverview agent={agent} />
-
-      <Card>
-        <CardHeader>
-          <CardTitle>On-chain History</CardTitle>
-          <CardDescription>Registry events for this agent, oldest first</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ol className="space-y-2">
-            {agent.events.map((event) => (
-              <li
-                key={`${event.transactionHash}-${event.logIndex}`}
-                className="flex items-center justify-between text-sm"
-              >
-                <span className="font-medium">{EVENT_LABELS[event.type]}</span>
-                <a
-                  href={`https://sepolia.etherscan.io/tx/${event.transactionHash}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-mono text-muted-foreground hover:text-foreground"
-                >
-                  block {event.blockNumber}
-                </a>
-              </li>
-            ))}
-          </ol>
-        </CardContent>
-      </Card>
-
-      <AgentSignerCard agentId={agent.id} owner={agent.owner} signer={agent.signer} isActive={agent.isActive} />
-
-      <AgentStats agentId={agent.id} />
-
-      <AgentConsole agentId={agent.id} isActive={agent.isActive} />
-    </div>
+    <>
+      <AgentHeader agent={agent} registrationTx={agent.events.find((event) => event.type === 'registered')?.transactionHash} />
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
+          <AgentStats agentId={agent.id} />
+          <AgentConsole agentId={agent.id} isActive={agent.isActive} />
+        </div>
+        <aside className="min-w-0 space-y-6">
+          <AgentDetails agent={agent} />
+          <AgentSignerCard agentId={agent.id} owner={agent.owner} signer={agent.signer} isActive={agent.isActive} />
+          <AgentHistory events={agent.events} />
+        </aside>
+      </div>
+    </>
   )
 }
 
 function DetailSkeleton() {
   return (
-    <div className="max-w-4xl mx-auto space-y-6 animate-pulse">
-      <div className="space-y-3">
-        <div className="h-8 bg-muted rounded w-1/3" />
-        <div className="h-4 bg-muted rounded w-2/3" />
+    <div className="animate-pulse" aria-busy aria-label="Loading agent">
+      <div className="mb-6 space-y-3 border-b pb-6">
+        <div className="h-3 w-24 rounded bg-muted" />
+        <div className="h-7 w-1/3 rounded bg-muted" />
+        <div className="h-4 w-2/3 rounded bg-muted" />
       </div>
-      <div className="grid md:grid-cols-3 gap-6">
-        {[...Array(3)].map((_, i) => (
-          <div key={i} className="border border-border rounded-lg p-6 space-y-3">
-            <div className="h-3 bg-muted rounded w-1/2" />
-            <div className="h-4 bg-muted rounded w-3/4" />
-          </div>
-        ))}
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+          <div className="h-32 rounded-lg border bg-card" />
+          <div className="h-56 rounded-lg border bg-card" />
+        </div>
+        <div className="h-80 rounded-lg border bg-card" />
       </div>
     </div>
   )

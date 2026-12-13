@@ -1,7 +1,11 @@
 'use client'
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import type { ReactNode } from 'react'
+import { Loader2 } from 'lucide-react'
+import { Card, CardHeader } from '@/components/ui/card'
 import { useIndexerStatus } from '@/hooks/use-agents'
+import { explorer } from '@/lib/explorer'
+import { formatNumber } from '@/lib/utils'
 
 interface IndexingStatusCardProps {
   blockNumber?: number
@@ -11,49 +15,39 @@ interface IndexingStatusCardProps {
 export function IndexingStatusCard({ blockNumber, transactionHash }: IndexingStatusCardProps) {
   const { data: indexer } = useIndexerStatus(true)
   const indexedBlock = indexer?.lastIndexedBlock ?? null
-  const blocksToGo =
-    blockNumber !== undefined && indexedBlock !== null ? Math.max(0, blockNumber - indexedBlock) : null
+  const blocksToGo = blockNumber !== undefined && indexedBlock !== null ? Math.max(0, blockNumber - indexedBlock) : null
 
   return (
-    <Card className="border-dashed">
-      <CardHeader>
-        <CardTitle>Waiting for the indexer</CardTitle>
-        <CardDescription>
-          This agent is confirmed on-chain. Its history, reliability stats and console unlock once the indexer has
-          processed its block, usually within a minute.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <dl className="grid grid-cols-3 gap-4 text-sm">
-          <Stat label="Registered in block">
-            {blockNumber === undefined ? (
-              'On-chain'
-            ) : transactionHash ? (
-              <a
-                href={`https://sepolia.etherscan.io/tx/${transactionHash}`}
-                target="_blank"
-                rel="noreferrer"
-                className="hover:text-foreground underline-offset-4 hover:underline"
-              >
-                {blockNumber}
-              </a>
-            ) : (
-              blockNumber
-            )}
-          </Stat>
-          <Stat label="Indexer at block">{indexedBlock ?? '...'}</Stat>
-          <Stat label="Blocks to go">{blocksToGo ?? '...'}</Stat>
-        </dl>
-      </CardContent>
+    <Card className="overflow-hidden border-dashed">
+      <CardHeader
+        title="Waiting for the indexer"
+        description="This agent is confirmed on-chain. History, stats and the console unlock once its block is indexed, usually within a minute."
+        action={<Loader2 className="h-4 w-4 animate-spin text-warning" aria-label="Indexing" />}
+      />
+      <dl className="grid grid-cols-3 gap-px bg-border">
+        <Metric label="Registered in block">
+          {blockNumber === undefined ? (
+            'on-chain'
+          ) : transactionHash ? (
+            <a href={explorer.tx(transactionHash)} target="_blank" rel="noreferrer" className="hover:underline">
+              {formatNumber(blockNumber)}
+            </a>
+          ) : (
+            formatNumber(blockNumber)
+          )}
+        </Metric>
+        <Metric label="Indexer at block">{indexedBlock === null ? '...' : formatNumber(indexedBlock)}</Metric>
+        <Metric label="Blocks to go">{blocksToGo ?? '...'}</Metric>
+      </dl>
     </Card>
   )
 }
 
-function Stat({ label, children }: { label: string; children: React.ReactNode }) {
+function Metric({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="space-y-1">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-mono text-base">{children}</dd>
+    <div className="bg-card px-5 py-4">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-1 font-mono text-base tabular-nums">{children}</dd>
     </div>
   )
 }

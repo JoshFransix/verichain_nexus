@@ -1,12 +1,7 @@
-'use client'
-
 import Link from 'next/link'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { cn, formatCapabilities, truncateAddress } from '@/lib/utils'
-import { ExternalLink, Play, ShieldCheck } from 'lucide-react'
 import type { AgentDto } from '@verichain-nexus/types'
-import { IndexingBadge } from './agent-overview'
+import { cn, formatRelativeTime, truncateAddress } from '@/lib/utils'
+import { AgentStatusBadge, CapabilityList, SignerIndicator } from './agent-badges'
 
 interface AgentCardProps {
   agent: AgentDto
@@ -15,62 +10,46 @@ interface AgentCardProps {
 
 export function AgentCard({ agent, indexing = false }: AgentCardProps) {
   return (
-    <Card className={cn('hover:shadow-md transition-shadow', indexing && 'border-dashed')}>
-      <CardHeader>
-        <div className="flex items-start justify-between">
-          <div className="space-y-1">
-            <CardTitle className="text-lg flex items-center gap-2">
-              {agent.name}
-              {agent.signer && (
-                <ShieldCheck className="h-4 w-4 text-emerald-400" aria-label="Signs its responses" />
-              )}
-            </CardTitle>
-            <CardDescription className="line-clamp-2">
-              {agent.description}
-            </CardDescription>
-          </div>
-          {indexing ? (
-            <IndexingBadge />
-          ) : (
-            <div className={`h-2 w-2 rounded-full ${agent.isActive ? 'bg-green-500' : 'bg-red-500'}`} />
-          )}
+    <Link
+      href={`/agents/${agent.id}`}
+      className={cn(
+        'group flex flex-col rounded-lg border bg-card p-4 transition-colors hover:border-foreground/20 hover:bg-accent/40',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        indexing && 'border-dashed',
+      )}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <span className="font-mono text-xs text-muted-foreground">#{agent.id}</span>
+        <AgentStatusBadge isActive={agent.isActive} indexing={indexing} />
+      </div>
+      <h3 className="mt-3 font-medium group-hover:underline group-hover:underline-offset-4">{agent.name}</h3>
+      <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{agent.description}</p>
+      <div className="mt-3">
+        <CapabilityList capabilities={agent.capabilities} max={3} />
+      </div>
+      <div className="flex-1" />
+      <div className="mt-4 flex items-center justify-between gap-3 border-t pt-3 text-xs text-muted-foreground">
+        <span className="font-mono" title={agent.owner}>
+          {truncateAddress(agent.owner, 5)}
+        </span>
+        <SignerIndicator signer={agent.signer} className="text-foreground" />
+        <span>{formatRelativeTime(agent.createdAt)}</span>
+      </div>
+    </Link>
+  )
+}
+
+export function AgentGridSkeleton({ count = 6 }: { count?: number }) {
+  return (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy aria-label="Loading agents">
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className="animate-pulse space-y-3 rounded-lg border bg-card p-4">
+          <div className="h-3 w-10 rounded bg-muted" />
+          <div className="h-4 w-1/2 rounded bg-muted" />
+          <div className="h-3 rounded bg-muted" />
+          <div className="h-3 w-2/3 rounded bg-muted" />
         </div>
-      </CardHeader>
-      
-      <CardContent>
-        <div className="space-y-3">
-          <div>
-            <h4 className="text-sm font-medium mb-1">Capabilities</h4>
-            <p className="text-sm text-muted-foreground">
-              {formatCapabilities(agent.capabilities)}
-            </p>
-          </div>
-          
-          <div>
-            <h4 className="text-sm font-medium mb-1">Owner</h4>
-            <p className="text-sm font-mono text-muted-foreground">
-              {truncateAddress(agent.owner)}
-            </p>
-          </div>
-          
-          <div className="flex items-center space-x-2 pt-2">
-            <Link href={`/agents/${agent.id}`} className="flex-1">
-              <Button size="sm" className="w-full flex items-center space-x-2">
-                <Play className="h-4 w-4" />
-                <span>View</span>
-              </Button>
-            </Link>
-            
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => window.open(agent.endpoint, '_blank')}
-            >
-              <ExternalLink className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+      ))}
+    </div>
   )
 }

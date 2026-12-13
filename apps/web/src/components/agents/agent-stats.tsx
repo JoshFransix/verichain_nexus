@@ -1,51 +1,59 @@
 'use client'
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import type { ReactNode } from 'react'
+import { Card, CardHeader } from '@/components/ui/card'
 import { useAgentStats } from '@/hooks/use-agents'
+import { cn, formatMs, formatNumber, formatPercent } from '@/lib/utils'
 
 export function AgentStats({ agentId }: { agentId: number }) {
   const { data: stats, isError } = useAgentStats(agentId)
 
-  const tiles = [
-    { label: 'Calls', value: stats ? String(stats.total) : null },
-    {
-      label: 'Success rate',
-      value: stats ? (stats.successRate === null ? 'n/a' : `${Math.round(stats.successRate * 100)}%`) : null,
-    },
-    {
-      label: 'Verified',
-      value: stats ? (stats.verifiedRate === null ? 'n/a' : `${Math.round(stats.verifiedRate * 100)}%`) : null,
-    },
-    { label: 'p50 latency', value: stats ? formatMs(stats.p50LatencyMs) : null },
-    { label: 'p95 latency', value: stats ? formatMs(stats.p95LatencyMs) : null },
-  ]
-
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Reliability</CardTitle>
-        <CardDescription>Gateway calls in the last {stats?.windowHours ?? 24} hours</CardDescription>
-      </CardHeader>
-      <CardContent>
-        {isError ? (
-          <p className="text-sm text-muted-foreground">Stats are unavailable right now.</p>
-        ) : (
-          <dl className="grid grid-cols-2 md:grid-cols-5 gap-4">
-            {tiles.map((tile) => (
-              <div key={tile.label}>
-                <dt className="text-xs text-muted-foreground">{tile.label}</dt>
-                <dd className="text-xl font-semibold tabular-nums">
-                  {tile.value ?? <span className="inline-block h-6 w-12 bg-muted rounded animate-pulse" />}
-                </dd>
-              </div>
-            ))}
+    <Card className="overflow-hidden">
+      <CardHeader title="Reliability" description={`Gateway calls in the last ${stats?.windowHours ?? 24} hours`} />
+      {isError ? (
+        <p className="px-5 py-6 text-sm text-muted-foreground">Stats are unavailable right now.</p>
+      ) : (
+        <>
+          <dl className="grid grid-cols-2 gap-px bg-border sm:grid-cols-3 lg:grid-cols-5">
+            <Tile label="Calls">{stats && formatNumber(stats.total)}</Tile>
+            <Tile label="Success rate" meter={stats?.successRate}>
+              {stats && formatPercent(stats.successRate)}
+            </Tile>
+            <Tile label="Verified" meter={stats?.verifiedRate}>
+              {stats && formatPercent(stats.verifiedRate)}
+            </Tile>
+            <Tile label="p50 latency">{stats && formatMs(stats.p50LatencyMs)}</Tile>
+            <Tile label="p95 latency">{stats && formatMs(stats.p95LatencyMs)}</Tile>
           </dl>
-        )}
-      </CardContent>
+          {stats?.total === 0 && (
+            <p className="border-t px-5 py-3 text-xs text-muted-foreground">
+              No calls in this window yet. Send a prompt from the console to record the first one.
+            </p>
+          )}
+        </>
+      )}
     </Card>
   )
 }
 
-function formatMs(value: number | null) {
-  return value === null ? 'n/a' : `${value} ms`
+function Tile({ label, meter, children }: { label: string; meter?: number | null; children: ReactNode }) {
+  return (
+    <div className="bg-card px-5 py-4">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-1 font-mono text-xl tabular-nums">
+        {children ?? <span className="inline-block h-6 w-14 animate-pulse rounded bg-muted align-middle" />}
+      </dd>
+      {meter !== undefined && (
+        <div className="mt-2 h-1 overflow-hidden rounded-full bg-muted" aria-hidden>
+          {meter !== null && (
+            <div
+              className={cn('h-full rounded-full', meter >= 0.95 ? 'bg-success' : meter >= 0.8 ? 'bg-warning' : 'bg-destructive')}
+              style={{ width: `${Math.round(meter * 100)}%` }}
+            />
+          )}
+        </div>
+      )}
+    </div>
+  )
 }

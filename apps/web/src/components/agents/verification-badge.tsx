@@ -2,8 +2,9 @@
 
 import { ShieldAlert, ShieldCheck, ShieldOff, ShieldQuestion } from 'lucide-react'
 import type { Address, Hex } from 'viem'
+import { Badge, type BadgeTone } from '@/components/ui/badge'
 import { useResponseVerification } from '@/hooks/use-response-verification'
-import { cn, truncateAddress } from '@/lib/utils'
+import { truncateAddress } from '@/lib/utils'
 
 interface VerificationBadgeProps {
   agentId: number
@@ -16,15 +17,13 @@ interface VerificationBadgeProps {
 }
 
 export function VerificationBadge({ signature, signer, isSignerLoading, ...rest }: VerificationBadgeProps) {
-  const { data: valid, isPending } = useResponseVerification(
-    signature && signer ? { ...rest, signature, signer } : null,
-  )
+  const { data: valid, isPending } = useResponseVerification(signature && signer ? { ...rest, signature, signer } : null)
 
   if (isSignerLoading || (signature && signer && isPending)) {
-    return <Pill tone="muted" icon={ShieldQuestion} label="Verifying..." />
+    return <Pill tone="neutral" icon={ShieldQuestion} label="Verifying" />
   }
   if (!signer) {
-    return <Pill tone="muted" icon={ShieldOff} label="Not verifiable" title="This agent has no signer registered on-chain." />
+    return <Pill tone="neutral" icon={ShieldOff} label="Not verifiable" title="This agent has no signer registered on-chain." />
   }
   if (!signature) {
     return (
@@ -46,31 +45,11 @@ export function VerificationBadge({ signature, signer, isSignerLoading, ...rest 
   )
 }
 
-const tones = {
-  success: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400',
-  warning: 'border-amber-500/40 bg-amber-500/10 text-amber-400',
-  danger: 'border-destructive/40 bg-destructive/10 text-destructive',
-  muted: 'border-border bg-muted text-muted-foreground',
-}
-
-function Pill({
-  tone,
-  icon: Icon,
-  label,
-  title,
-}: {
-  tone: keyof typeof tones
-  icon: typeof ShieldCheck
-  label: string
-  title?: string
-}) {
+function Pill({ tone, icon: Icon, label, title }: { tone: BadgeTone; icon: typeof ShieldCheck; label: string; title?: string }) {
   return (
-    <span
-      title={title}
-      className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium', tones[tone])}
-    >
-      <Icon className="h-3.5 w-3.5" aria-hidden />
+    <Badge tone={tone} title={title}>
+      <Icon aria-hidden />
       {label}
-    </span>
+    </Badge>
   )
 }

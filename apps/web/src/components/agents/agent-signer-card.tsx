@@ -7,7 +7,7 @@ import { isAddress, zeroAddress, type Address } from 'viem'
 import { useAccount, useSwitchChain, useWaitForTransactionReceipt, useWriteContract } from 'wagmi'
 import { sepolia } from 'wagmi/chains'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { agentRegistryContract } from '@/lib/web3/contract'
 
@@ -36,6 +36,8 @@ export function AgentSignerCard({ agentId, owner, signer, isActive }: AgentSigne
     queryClient.invalidateQueries({ queryKey: ['readContract'] })
   }, [isSuccess, queryClient])
 
+  if (!isOwner || !isActive) return null
+
   const submit = async () => {
     reset()
     if (chainId !== sepolia.id) await switchChainAsync({ chainId: sepolia.id })
@@ -49,43 +51,36 @@ export function AgentSignerCard({ agentId, owner, signer, isActive }: AgentSigne
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Response signing</CardTitle>
-        <CardDescription>
-          Responses signed by this key are verified in your browser against the registry.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <p className="font-mono text-sm break-all">
-          {signer ?? <span className="text-muted-foreground font-sans">No signer registered</span>}
-        </p>
-
-        {isOwner && isActive && (
-          <form
-            className="flex flex-col gap-2 sm:flex-row sm:items-end"
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (isValid) submit().catch((err: Error) => toast.error(err.message))
-            }}
-          >
-            <div className="flex-1">
-              <Input
-                label={signer ? 'Rotate signer' : 'Set signer'}
-                placeholder="0x... (leave empty to revoke)"
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
-                error={isValid ? undefined : 'Not a valid address'}
-                spellCheck={false}
-              />
-            </div>
-            <Button type="submit" variant="secondary" disabled={!isValid} isLoading={isPending || isConfirming}>
-              {next ? 'Update signer' : 'Revoke signer'}
-            </Button>
-          </form>
-        )}
-
-        {error && <p className="text-sm text-destructive">{error.message.split('\n')[0]}</p>}
-      </CardContent>
+      <CardHeader title="Response signer" description="You own this agent. Changing the signer is an on-chain transaction." />
+      <form
+        className="space-y-3 p-5"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (isValid) submit().catch((err: Error) => toast.error(err.message))
+        }}
+      >
+        <Input
+          label={signer ? 'Rotate signer' : 'Set signer'}
+          placeholder="0x... (leave empty to revoke)"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          error={isValid ? undefined : 'Not a valid address'}
+          hint={signer && !next ? 'Submitting an empty value revokes the current signer.' : undefined}
+          spellCheck={false}
+          className="font-mono"
+        />
+        <Button
+          type="submit"
+          variant={next || !signer ? 'secondary' : 'destructive'}
+          size="sm"
+          className="w-full"
+          disabled={!isValid || (!next && !signer)}
+          isLoading={isPending || isConfirming}
+        >
+          {isConfirming ? 'Confirming' : next ? 'Update signer' : 'Revoke signer'}
+        </Button>
+        {error && <p className="text-xs text-destructive">{error.message.split('\n')[0]}</p>}
+      </form>
     </Card>
   )
 }

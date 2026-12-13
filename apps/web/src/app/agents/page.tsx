@@ -1,23 +1,40 @@
 import type { Metadata } from 'next'
-import { AgentBrowser, StatusMessage } from '@/components/agents/agent-browser'
+import Link from 'next/link'
+import { Bot, Plus } from 'lucide-react'
+import { AgentBrowser } from '@/components/agents/agent-browser'
+import { PageHeader } from '@/components/layout/page-header'
+import { buttonVariants } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
 
 export const metadata: Metadata = { title: 'Agents' }
 
 export default function AgentsPage() {
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">AI Agent Registry</h1>
-        <p className="text-muted-foreground mt-2">
-          Discover and interact with verified AI agents on the blockchain
-        </p>
-      </div>
-
-      <AgentBrowser
-        emptyState={
-          <StatusMessage title="No agents registered yet" body="Be the first to register an AI agent." />
+    <>
+      <PageHeader
+        title="Agents"
+        description="Every agent in the AgentRegistry contract, mirrored into Postgres by the indexer."
+        action={
+          <Link href="/agents/new" className={buttonVariants()}>
+            <Plus />
+            Register agent
+          </Link>
         }
       />
-    </div>
+      <AgentBrowser
+        emptyState={
+          <EmptyState
+            icon={Bot}
+            title="No agents registered yet"
+            description="Register the first agent and it shows up here as soon as its block is indexed."
+            action={
+              <Link href="/agents/new" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+                Register agent
+              </Link>
+            }
+          />
+        }
+      />
+    </>
   )
 }

@@ -1,18 +1,20 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
+import { AlertTriangle } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAccount, useWriteContract, useWaitForTransactionReceipt, useSwitchChain } from 'wagmi'
 import { sepolia } from 'wagmi/chains'
 import { isAddress, parseEventLogs, zeroAddress } from 'viem'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import type { AgentInput } from '@verichain-nexus/types'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Card } from '@/components/ui/card'
+import { Input, Textarea } from '@/components/ui/input'
+import { addPendingAgent } from '@/lib/pending-agents'
 import { parseCapabilities } from '@/lib/utils'
 import { agentRegistryContract } from '@/lib/web3/contract'
-import { addPendingAgent } from '@/lib/pending-agents'
-import type { AgentInput } from '@verichain-nexus/types'
+import { CapabilityList } from './agent-badges'
 
 function describeWriteError(error: Error): string {
   if (/user rejected/i.test(error.message)) return 'Transaction rejected in wallet.'
@@ -23,11 +25,10 @@ function describeWriteError(error: Error): string {
 
 export function AgentRegistrationForm() {
   const router = useRouter()
-  const [formData, setFormData] = useState<AgentInput>({
+  const [formData, setFormData] = useState<Omit<AgentInput, 'capabilities'>>({
     name: '',
     description: '',
     endpoint: '',
-    capabilities: [],
   })
   const [capabilitiesInput, setCapabilitiesInput] = useState('')
   const [signerInput, setSignerInput] = useState('')
@@ -39,6 +40,8 @@ export function AgentRegistrationForm() {
   const { chainId } = useAccount()
   const { switchChain, isPending: isSwitching } = useSwitchChain()
   const isWrongNetwork = chainId !== sepolia.id
+  const capabilities = parseCapabilities(capabilitiesInput)
+  const isBusy = isPending || isConfirming || isSwitching
 
   useEffect(() => {
     if (!receipt) return
@@ -70,8 +73,9 @@ export function AgentRegistrationForm() {
     router.push(`/agents/${id}`)
   }, [receipt, router])
 
+  const update = (field: keyof typeof formData) => (value: string) => setFormData((prev) => ({ ...prev, [field]: value }))
+
   const submitToContract = () => {
-    const capabilities = parseCapabilities(capabilitiesInput)
     const signer = signerInput.trim() ? (signerInput.trim() as `0x${string}`) : null
     submitted.current = { ...formData, capabilities, signer }
     writeContract(
@@ -79,13 +83,7 @@ export function AgentRegistrationForm() {
         ...agentRegistryContract,
         functionName: 'registerAgent',
         chainId: sepolia.id,
-        args: [
-          formData.name,
-          formData.description,
-          formData.endpoint,
-          capabilities,
-          signer ?? zeroAddress,
-        ],
+        args: [formData.name, formData.description, formData.endpoint, capabilities, signer ?? zeroAddress],
       },
       {
         onSuccess: (txHash) => {
@@ -101,13 +99,14 @@ export function AgentRegistrationForm() {
 
     if (!formData.name.trim()) newErrors.name = 'Name is required'
     if (!formData.description.trim()) newErrors.description = 'Description is required'
-    if (!capabilitiesInput.trim()) newErrors.capabilities = 'At least one capability is required'
+    if (capabilities.length === 0) newErrors.capabilities = 'At least one capability is required'
 
     if (!formData.endpoint.trim()) {
       newErrors.endpoint = 'Endpoint is required'
     } else {
       try {
-        new URL(formData.endpoint)
+        const url = new URL(formData.endpoint)
+        if (url.protocol !== 'https:' && url.protocol !== 'http:') newErrors.endpoint = 'Use an http or https URL'
       } catch {
         newErrors.endpoint = 'Please enter a valid URL'
       }
@@ -129,7 +128,6 @@ export function AgentRegistrationForm() {
     if (!validateForm()) return
 
     if (isWrongNetwork) {
-      toast.warning('Switching to Sepolia testnet...')
       switchChain(
         { chainId: sepolia.id },
         {
@@ -144,93 +142,104 @@ export function AgentRegistrationForm() {
   }
 
   const buttonLabel = isSwitching
-    ? 'Switching Network...'
+    ? 'Switching network'
     : isPending
-    ? 'Check Wallet...'
-    : isConfirming
-    ? 'Confirming on-chain...'
-    : isWrongNetwork
-    ? 'Switch to Sepolia'
-    : 'Register Agent'
+      ? 'Confirm in your wallet'
+      : isConfirming
+        ? 'Waiting for confirmation'
+        : isWrongNetwork
+          ? 'Switch to Sepolia and register'
+          : 'Register agent'
 
   return (
-    <Card className="max-w-2xl mx-auto">
-      <CardHeader>
-        <CardTitle>Register New Agent</CardTitle>
-        <CardDescription>
-          Submit your AI agent to the VeriChain registry
-        </CardDescription>
-      </CardHeader>
-      
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4">
+    <Card>
+      <form onSubmit={handleSubmit} noValidate>
+        {isWrongNetwork && (
+          <div className="flex items-start gap-2.5 border-b bg-warning/10 px-5 py-3 text-sm text-warning">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            Your wallet is on another network. Submitting will ask it to switch to Sepolia first.
+          </div>
+        )}
+
+        <Section title="Identity" description="How the agent appears in the registry.">
           <Input
-            label="Agent Name"
-            placeholder="My AI Assistant"
+            label="Name"
+            placeholder="Research assistant"
             value={formData.name}
-            onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+            onChange={(e) => update('name')(e.target.value)}
             error={errors.name}
           />
-          
-          <div className="space-y-1">
-            <label htmlFor="agent-description" className="text-sm font-medium text-foreground">
-              Description
-            </label>
-            <textarea
-              id="agent-description"
-              className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-              placeholder="Describe what your agent does..."
-              value={formData.description}
-              onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-            />
-            {errors.description && (
-              <p className="text-sm text-destructive">{errors.description}</p>
-            )}
-          </div>
-          
-          <Input
-            label="Endpoint URL"
-            placeholder="https://api.myagent.com"
-            value={formData.endpoint}
-            onChange={(e) => setFormData(prev => ({ ...prev, endpoint: e.target.value }))}
-            error={errors.endpoint}
+          <Textarea
+            label="Description"
+            placeholder="What the agent does and what it is good at"
+            value={formData.description}
+            onChange={(e) => update('description')(e.target.value)}
+            error={errors.description}
           />
-          
-          <Input
-            label="Capabilities"
-            placeholder="text-generation, image-analysis, code-review"
-            value={capabilitiesInput}
-            onChange={(e) => setCapabilitiesInput(e.target.value)}
-            error={errors.capabilities}
-          />
-          <p className="text-xs text-muted-foreground">
-            Separate multiple capabilities with commas
-          </p>
+        </Section>
 
+        <Section title="Endpoint" description="Where the gateway sends prompts. It must be publicly reachable.">
           <Input
-            label="Response signer (optional)"
+            label="URL"
+            type="url"
+            placeholder="https://agent.example.com"
+            value={formData.endpoint}
+            onChange={(e) => update('endpoint')(e.target.value)}
+            error={errors.endpoint}
+            spellCheck={false}
+            className="font-mono"
+          />
+          <div className="space-y-2">
+            <Input
+              label="Capabilities"
+              placeholder="summarization, code-review, translation"
+              value={capabilitiesInput}
+              onChange={(e) => setCapabilitiesInput(e.target.value)}
+              error={errors.capabilities}
+              hint="Separate with commas. Used for search and filtering."
+            />
+            {capabilities.length > 0 && <CapabilityList capabilities={capabilities} />}
+          </div>
+        </Section>
+
+        <Section title="Response signer" description="Optional. Lets callers verify that responses really came from your agent.">
+          <Input
+            label="Signer address"
             placeholder="0x..."
             value={signerInput}
             onChange={(e) => setSignerInput(e.target.value)}
             error={errors.signer}
+            hint="Use a dedicated key, not your owner wallet. You can set or rotate it later."
             spellCheck={false}
+            className="font-mono"
           />
-          <p className="text-xs text-muted-foreground">
-            Address of the key your agent signs responses with. Use a dedicated key, not your owner wallet.
-            Signed responses show as verified.
-          </p>
-          
-          <Button
-            type="submit"
-            className="w-full"
-            isLoading={isPending || isConfirming || isSwitching}
-            disabled={isPending || isConfirming || isSwitching}
-          >
+        </Section>
+
+        <div className="flex flex-col-reverse gap-3 border-t px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-muted-foreground">Registration is a transaction from your wallet to the contract.</p>
+          <Button type="submit" isLoading={isBusy}>
             {buttonLabel}
           </Button>
-
-        </form>
-      </CardContent>
+        </div>
+      </form>
     </Card>
+  )
+}
+
+function Section({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+  const headingId = useId()
+  return (
+    <fieldset
+      aria-labelledby={headingId}
+      className="grid gap-4 border-b px-5 py-5 last-of-type:border-b-0 md:grid-cols-[200px_minmax(0,1fr)] md:gap-8"
+    >
+      <div>
+        <h3 id={headingId} className="text-sm font-medium">
+          {title}
+        </h3>
+        <p className="mt-1 text-xs text-muted-foreground">{description}</p>
+      </div>
+      <div className="space-y-4">{children}</div>
+    </fieldset>
   )
 }

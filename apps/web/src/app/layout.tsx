@@ -3,7 +3,7 @@ import type { Metadata, Viewport } from 'next'
 import { Inter, JetBrains_Mono } from 'next/font/google'
 import { Footer } from '@/components/layout/footer'
 import { Header } from '@/components/layout/header'
-import { themeScript } from '@/lib/theme'
+import { themeScript } from '@/lib/theme-script'
 import { Providers } from './providers'
 
 const sans = Inter({ subsets: ['latin'], variable: '--font-sans', display: 'swap' })
