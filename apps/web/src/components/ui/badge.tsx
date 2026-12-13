@@ -1,32 +1,33 @@
-import { HTMLAttributes, forwardRef } from 'react'
+import type { ComponentProps } from 'react'
 import { cn } from '@/lib/utils'
 
-interface BadgeProps extends HTMLAttributes<HTMLDivElement> {
-  variant?: 'default' | 'secondary' | 'destructive' | 'outline'
+const tones = {
+  neutral: 'border-border bg-muted text-muted-foreground',
+  primary: 'border-primary/30 bg-primary/10 text-primary',
+  success: 'border-success/30 bg-success/10 text-success',
+  warning: 'border-warning/30 bg-warning/10 text-warning',
+  danger: 'border-destructive/30 bg-destructive/10 text-destructive',
+} as const
+
+export type BadgeTone = keyof typeof tones
+
+interface BadgeProps extends ComponentProps<'span'> {
+  tone?: BadgeTone
+  dot?: boolean
 }
 
-const Badge = forwardRef<HTMLDivElement, BadgeProps>(
-  ({ className, variant = 'default', ...props }, ref) => {
-    const variants = {
-      default: 'bg-primary-500 text-primary-foreground hover:bg-primary-500/80',
-      secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
-      destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/80',
-      outline: 'border border-border text-foreground',
-    }
-
-    return (
-      <div
-        className={cn(
-          'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
-          variants[variant],
-          className
-        )}
-        ref={ref}
-        {...props}
-      />
-    )
-  }
-)
-Badge.displayName = 'Badge'
-
-export { Badge }
+export function Badge({ className, tone = 'neutral', dot, children, ...props }: BadgeProps) {
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium [&_svg]:h-3.5 [&_svg]:w-3.5',
+        tones[tone],
+        className,
+      )}
+      {...props}
+    >
+      {dot && <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />}
+      {children}
+    </span>
+  )
+}

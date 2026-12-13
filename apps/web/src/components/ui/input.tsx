@@ -1,40 +1,79 @@
-import { useId, type ComponentProps } from 'react'
+import { useId, type ComponentProps, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
-interface InputProps extends ComponentProps<'input'> {
+const fieldClass = cn(
+  'w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm transition-colors',
+  'placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30',
+  'disabled:cursor-not-allowed disabled:opacity-50',
+)
+
+interface FieldProps {
   label?: string
+  hint?: ReactNode
   error?: string
 }
 
-export function Input({ className, label, error, value, id, ...props }: InputProps) {
-  const generatedId = useId()
-  const inputId = id ?? generatedId
-  const errorId = `${inputId}-error`
-
+function Field({ id, label, hint, error, children }: FieldProps & { id: string; children: ReactNode }) {
   return (
-    <div className="space-y-1">
+    <div className="space-y-1.5">
       {label && (
-        <label htmlFor={inputId} className="text-sm font-medium text-foreground">
+        <label htmlFor={id} className="block text-sm font-medium">
           {label}
         </label>
       )}
+      {children}
+      {error ? (
+        <p id={`${id}-message`} className="text-xs text-destructive">
+          {error}
+        </p>
+      ) : hint ? (
+        <p id={`${id}-message`} className="text-xs text-muted-foreground">
+          {hint}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+type InputProps = ComponentProps<'input'> & FieldProps
+
+export function Input({ className, label, hint, error, value, id, ...props }: InputProps) {
+  const generatedId = useId()
+  const inputId = id ?? generatedId
+  return (
+    <Field id={inputId} label={label} hint={hint} error={error}>
       <input
         id={inputId}
+        className={cn(fieldClass, 'h-9', error && 'border-destructive focus-visible:ring-destructive/30', className)}
+        value={value ?? ''}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error || hint ? `${inputId}-message` : undefined}
+        {...props}
+      />
+    </Field>
+  )
+}
+
+type TextareaProps = ComponentProps<'textarea'> & FieldProps
+
+export function Textarea({ className, label, hint, error, value, id, ...props }: TextareaProps) {
+  const generatedId = useId()
+  const inputId = id ?? generatedId
+  return (
+    <Field id={inputId} label={label} hint={hint} error={error}>
+      <textarea
+        id={inputId}
         className={cn(
-          'flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
-          error && 'border-destructive focus-visible:ring-destructive',
+          fieldClass,
+          'min-h-[88px] resize-y py-2',
+          error && 'border-destructive focus-visible:ring-destructive/30',
           className,
         )}
         value={value ?? ''}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
+        aria-describedby={error || hint ? `${inputId}-message` : undefined}
         {...props}
       />
-      {error && (
-        <p id={errorId} className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-    </div>
+    </Field>
   )
 }
