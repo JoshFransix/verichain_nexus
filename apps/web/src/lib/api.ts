@@ -43,6 +43,7 @@ export interface AgentFilters {
   q?: string
   owner?: string
   status?: AgentStatusFilter
+  limit?: number
 }
 
 export function fetchAgents(filters: AgentFilters, cursor: string | undefined, signal?: AbortSignal) {
@@ -50,6 +51,7 @@ export function fetchAgents(filters: AgentFilters, cursor: string | undefined, s
   if (filters.q) params.set('q', filters.q)
   if (filters.owner) params.set('owner', filters.owner)
   if (filters.status) params.set('status', filters.status)
+  if (filters.limit) params.set('limit', String(filters.limit))
   if (cursor) params.set('cursor', cursor)
   return request<Page<AgentDto>>(`/agents?${params}`, { signal })
 }

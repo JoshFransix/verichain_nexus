@@ -1,48 +1,66 @@
 'use client'
 
 import Link from 'next/link'
-import { WalletConnect } from './wallet-connect'
-import { Button } from '@/components/ui/button'
+import { usePathname } from 'next/navigation'
 import { Plus } from 'lucide-react'
+import { buttonVariants } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+import { Logo } from './logo'
+import { ThemeToggle } from './theme-toggle'
+import { WalletConnect } from './wallet-connect'
+
+const NAV_ITEMS = [
+  { href: '/agents', label: 'Agents', match: (path: string) => path === '/agents' || /^\/agents\/\d+/.test(path) },
+  { href: '/agents/mine', label: 'My agents', match: (path: string) => path === '/agents/mine' },
+]
 
 export function Header() {
-  return (
-    <header className="border-b border-border bg-card">
-      <div className="container mx-auto flex h-16 items-center justify-between px-4">
-        <div className="flex items-center space-x-8">
-          <Link href="/" className="flex items-center space-x-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
-              <span className="font-bold text-primary-foreground">VC</span>
-            </div>
-            <span className="text-xl font-bold text-foreground">VeriChain Nexus</span>
-          </Link>
-          
-          <nav className="hidden md:flex items-center space-x-6">
-            <Link 
-              href="/agents" 
-              className="text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Agents
-            </Link>
-            <Link
-              href="/agents/mine"
-              className="text-muted-foreground hover:text-foreground transition-colors"
-            >
-              My Agents
-            </Link>
-          </nav>
-        </div>
+  const pathname = usePathname()
 
-        <div className="flex items-center space-x-4">
-          <Link href="/agents/new">
-            <Button size="sm" className="flex items-center space-x-2">
-              <Plus className="h-4 w-4" />
-              <span>Register Agent</span>
-            </Button>
+  const nav = NAV_ITEMS.map((item) => {
+    const active = item.match(pathname)
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        aria-current={active ? 'page' : undefined}
+        className={cn(
+          'rounded-md px-2.5 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          active ? 'bg-accent text-foreground' : 'text-muted-foreground hover:text-foreground',
+        )}
+      >
+        {item.label}
+      </Link>
+    )
+  })
+
+  return (
+    <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/70">
+      <div className="container flex h-14 items-center gap-4">
+        <Logo />
+        <span className="hidden items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[11px] text-muted-foreground sm:inline-flex">
+          <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden />
+          sepolia
+        </span>
+        <nav aria-label="Main" className="ml-2 hidden items-center gap-1 md:flex">
+          {nav}
+        </nav>
+
+        <div className="ml-auto flex items-center gap-1.5">
+          <Link href="/agents/new" className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'hidden sm:inline-flex')}>
+            <Plus />
+            Register agent
           </Link>
-          <WalletConnect />
+          <ThemeToggle />
+          <WalletConnect compact />
         </div>
       </div>
+      <nav aria-label="Main" className="container flex items-center gap-1 pb-2 md:hidden">
+        {nav}
+        <Link href="/agents/new" className="ml-auto px-2.5 py-1.5 text-sm text-primary sm:hidden">
+          Register
+        </Link>
+      </nav>
     </header>
   )
 }
