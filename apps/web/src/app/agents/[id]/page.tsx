@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { SearchX, ServerCrash } from 'lucide-react'
 import { AgentConsole } from '@/components/agents/agent-console'
+import { AgentDeactivateCard } from '@/components/agents/agent-deactivate-card'
 import { AgentHistory } from '@/components/agents/agent-history'
 import { AgentDetails, AgentHeader } from '@/components/agents/agent-overview'
 import { AgentSignerCard } from '@/components/agents/agent-signer-card'
@@ -87,6 +88,7 @@ export default function AgentDetailPage() {
         <aside className="min-w-0 space-y-6">
           <AgentDetails agent={agent} />
           <AgentSignerCard agentId={agent.id} owner={agent.owner} signer={agent.signer} isActive={agent.isActive} />
+          <AgentDeactivateCard agentId={agent.id} owner={agent.owner} isActive={agent.isActive} />
           <AgentHistory events={agent.events} />
         </aside>
       </div>
