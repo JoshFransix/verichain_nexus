@@ -209,6 +209,20 @@ function Agent({ radius, speed, tilt, phase, palette }: (typeof AGENTS)[number] 
   )
 }
 
+const SCENE_HALF_WIDTH = 3.4
+const BASE_DISTANCE = 6.6
+
+function CameraFit() {
+  useFrame(({ camera, size }) => {
+    const perspective = camera as THREE.PerspectiveCamera
+    const halfFov = THREE.MathUtils.degToRad(perspective.fov / 2)
+    const aspect = size.width / size.height
+    perspective.position.z = Math.max(BASE_DISTANCE, SCENE_HALF_WIDTH / (Math.tan(halfFov) * aspect))
+  })
+
+  return null
+}
+
 function Rig({ children }: { children: React.ReactNode }) {
   const group = useRef<THREE.Group>(null)
 
@@ -242,6 +256,7 @@ export default function HeroScene({ theme, frameloop }: HeroSceneProps) {
       eventPrefix="client"
       aria-hidden
     >
+      <CameraFit />
       <ambientLight intensity={0.5} />
       <pointLight position={[0, 0, 0]} intensity={24} distance={7} color={palette.primary} />
       <directionalLight position={[4, 5, 3]} intensity={1.2} />

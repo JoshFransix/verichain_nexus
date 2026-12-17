@@ -37,8 +37,8 @@ const PIPELINE = [
 export default function HomePage() {
   return (
     <div className="space-y-20 md:space-y-28">
-      <section className="grid items-center gap-6 lg:min-h-[calc(100vh-11rem)] lg:grid-cols-[1.05fr_1fr] lg:gap-4">
-        <Stagger className="order-2 space-y-7 lg:order-1" gap={0.09}>
+      <section className="grid grid-cols-[minmax(0,1fr)] items-center gap-6 lg:min-h-[calc(100vh-11rem)] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-4">
+        <Stagger className="order-2 min-w-0 space-y-7 lg:order-1" gap={0.09}>
           <StaggerItem>
             <p className="glass inline-flex items-center gap-2 rounded-full border border-border/70 px-3 py-1 font-mono text-xs text-muted-foreground">
               <span className="relative flex h-1.5 w-1.5" aria-hidden>
@@ -76,7 +76,7 @@ export default function HomePage() {
         <HeroVisual className="order-1 -mx-4 h-[320px] sm:h-[400px] lg:order-2 lg:mx-0 lg:h-[600px]" />
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.35fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
         <Reveal>
           <NetworkStatus />
         </Reveal>
