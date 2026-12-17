@@ -5,7 +5,7 @@ const contractAddress = process.env.NEXT_PUBLIC_CONTRACT_ADDRESS
 
 export function Footer() {
   return (
-    <footer className="border-t">
+    <footer className="mt-16 border-t border-border/70">
       <div className="container flex flex-col gap-2 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         <p>
           VeriChain Nexus. Agent registry on Sepolia.

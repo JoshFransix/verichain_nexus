@@ -1,8 +1,10 @@
 'use client'
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { ChevronDown, Copy, ExternalLink, LogOut, Wallet } from 'lucide-react'
-import { useAccount, useConnect, useDisconnect } from 'wagmi'
+import { AnimatePresence, motion } from 'motion/react'
+import { ChevronDown, Copy, ExternalLink, LogOut, Settings2, Wallet } from 'lucide-react'
+import { useAppKit, useAppKitAccount, useAppKitState, useDisconnect } from '@reown/appkit/react'
+import { useAccount } from 'wagmi'
 import { Button } from '@/components/ui/button'
 import { useSignOut } from '@/hooks/use-session'
 import { explorer } from '@/lib/explorer'
@@ -11,8 +13,10 @@ import { cn, truncateAddress } from '@/lib/utils'
 const subscribeNoop = () => () => {}
 
 export function WalletConnect({ compact = false }: { compact?: boolean }) {
-  const { address, isConnected } = useAccount()
-  const { connect, connectors, isPending } = useConnect()
+  const { address, isConnected, isConnecting, isReconnecting } = useAccount()
+  const { embeddedWalletInfo } = useAppKitAccount()
+  const { open: openModal } = useAppKit()
+  const { open: isModalOpen } = useAppKitState()
   const { disconnect } = useDisconnect()
   const signOut = useSignOut()
   const [open, setOpen] = useState(false)
@@ -37,25 +41,51 @@ export function WalletConnect({ compact = false }: { compact?: boolean }) {
 
   const size = compact ? 'sm' : 'md'
 
-  if (!mounted) {
+  if (!mounted || isReconnecting) {
     return (
       <Button size={size} disabled>
         <Wallet />
-        Connect wallet
+        Connect
       </Button>
     )
   }
 
-  if (isConnected && address) {
+  if (!isConnected || !address) {
     return (
-      <div className="relative" ref={ref}>
-        <Button variant="secondary" size={size} onClick={() => setOpen((prev) => !prev)} aria-expanded={open} aria-haspopup="menu">
-          <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden />
-          <span className="font-mono">{truncateAddress(address, 5)}</span>
-          <ChevronDown className={cn('transition-transform', open && 'rotate-180')} />
-        </Button>
+      <Button size={size} onClick={() => openModal()} isLoading={isConnecting || isModalOpen}>
+        {!(isConnecting || isModalOpen) && <Wallet />}
+        Connect
+      </Button>
+    )
+  }
+
+  const identity = embeddedWalletInfo?.user?.email ?? embeddedWalletInfo?.user?.username ?? null
+
+  return (
+    <div className="relative" ref={ref}>
+      <Button variant="secondary" size={size} onClick={() => setOpen((prev) => !prev)} aria-expanded={open} aria-haspopup="menu">
+        <Avatar address={address} />
+        <span className={cn('max-w-[9rem] truncate', !identity && 'font-mono')}>{identity ?? truncateAddress(address, 5)}</span>
+        <ChevronDown className={cn('transition-transform duration-200', open && 'rotate-180')} />
+      </Button>
+      <AnimatePresence>
         {open && (
-          <Menu>
+          <motion.div
+            role="menu"
+            initial={{ opacity: 0, y: -6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.97 }}
+            transition={{ duration: 0.16, ease: 'easeOut' }}
+            className="glass absolute right-0 z-50 mt-2 w-64 origin-top-right rounded-lg border border-border/70 p-1.5 text-popover-foreground"
+          >
+            <div className="mb-1 flex items-center gap-3 rounded-md px-2.5 py-2">
+              <Avatar address={address} large />
+              <div className="min-w-0">
+                {identity && <p className="truncate text-sm font-medium">{identity}</p>}
+                <p className="truncate font-mono text-xs text-muted-foreground">{truncateAddress(address, 6)}</p>
+              </div>
+            </div>
+            <div className="my-1 border-t border-border/70" />
             <MenuItem
               icon={Copy}
               onClick={() => {
@@ -76,7 +106,16 @@ export function WalletConnect({ compact = false }: { compact?: boolean }) {
               <ExternalLink className="h-4 w-4 text-muted-foreground" />
               View on Etherscan
             </a>
-            <div className="my-1 border-t" />
+            <MenuItem
+              icon={Settings2}
+              onClick={() => {
+                openModal({ view: 'Account' })
+                setOpen(false)
+              }}
+            >
+              Wallet settings
+            </MenuItem>
+            <div className="my-1 border-t border-border/70" />
             <MenuItem
               icon={LogOut}
               onClick={() => {
@@ -87,52 +126,28 @@ export function WalletConnect({ compact = false }: { compact?: boolean }) {
             >
               Disconnect
             </MenuItem>
-          </Menu>
+          </motion.div>
         )}
-      </div>
-    )
-  }
-
-  // wagmi can register the same wallet twice (EIP-6963 plus explicit connector)
-  const uniqueConnectors = connectors.filter((c, i, arr) => arr.findIndex((x) => x.name === c.name) === i)
-
-  return (
-    <div className="relative" ref={ref}>
-      <Button size={size} onClick={() => setOpen((prev) => !prev)} disabled={isPending} aria-expanded={open} aria-haspopup="menu">
-        <Wallet />
-        {isPending ? 'Connecting...' : 'Connect wallet'}
-      </Button>
-      {open && (
-        <Menu>
-          <p className="px-2.5 pb-1.5 pt-1 text-xs text-muted-foreground">Choose a wallet</p>
-          {uniqueConnectors.map((connector) => (
-            <MenuItem
-              key={connector.uid}
-              icon={Wallet}
-              onClick={() => {
-                connect({ connector })
-                setOpen(false)
-              }}
-            >
-              {connector.name}
-            </MenuItem>
-          ))}
-        </Menu>
-      )}
+      </AnimatePresence>
     </div>
+  )
+}
+
+function Avatar({ address, large = false }: { address: string; large?: boolean }) {
+  const hue = parseInt(address.slice(2, 8), 16) % 360
+  return (
+    <span
+      aria-hidden
+      className={cn('shrink-0 rounded-full ring-1 ring-white/20', large ? 'h-8 w-8' : 'h-4 w-4')}
+      style={{
+        background: `radial-gradient(circle at 30% 30%, hsl(${hue} 95% 70%), hsl(${(hue + 80) % 360} 85% 50%) 60%, hsl(${(hue + 160) % 360} 80% 30%))`,
+      }}
+    />
   )
 }
 
 const menuItemClass =
-  'flex w-full items-center gap-2 rounded-sm px-2.5 py-2 text-left text-sm transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none'
-
-function Menu({ children }: { children: React.ReactNode }) {
-  return (
-    <div role="menu" className="absolute right-0 z-50 mt-2 w-56 animate-fade-in rounded-md border bg-popover p-1 text-popover-foreground shadow-lg">
-      {children}
-    </div>
-  )
-}
+  'flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm transition-colors hover:bg-accent/70 focus-visible:bg-accent/70 focus-visible:outline-none'
 
 function MenuItem({ icon: Icon, onClick, children }: { icon: typeof Wallet; onClick: () => void; children: React.ReactNode }) {
   return (

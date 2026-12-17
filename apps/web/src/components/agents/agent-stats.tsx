@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { motion } from 'motion/react'
 import { Card, CardHeader } from '@/components/ui/card'
 import { useAgentStats } from '@/hooks/use-agents'
 import { cn, formatMs, formatNumber, formatPercent } from '@/lib/utils'
@@ -15,7 +16,7 @@ export function AgentStats({ agentId }: { agentId: number }) {
         <p className="px-5 py-6 text-sm text-muted-foreground">Stats are unavailable right now.</p>
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-px bg-border sm:grid-cols-3 lg:grid-cols-5">
+          <dl className="grid grid-cols-2 gap-px bg-border/70 sm:grid-cols-3 lg:grid-cols-5">
             <Tile label="Calls">{stats && formatNumber(stats.total)}</Tile>
             <Tile label="Success rate" meter={stats?.successRate}>
               {stats && formatPercent(stats.successRate)}
@@ -39,7 +40,7 @@ export function AgentStats({ agentId }: { agentId: number }) {
 
 function Tile({ label, meter, children }: { label: string; meter?: number | null; children: ReactNode }) {
   return (
-    <div className="bg-card px-5 py-4">
+    <div className="bg-[hsl(var(--glass))] px-5 py-4">
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="mt-1 font-mono text-xl tabular-nums">
         {children ?? <span className="inline-block h-6 w-14 animate-pulse rounded bg-muted align-middle" />}
@@ -47,9 +48,11 @@ function Tile({ label, meter, children }: { label: string; meter?: number | null
       {meter !== undefined && (
         <div className="mt-2 h-1 overflow-hidden rounded-full bg-muted" aria-hidden>
           {meter !== null && (
-            <div
+            <motion.div
               className={cn('h-full rounded-full', meter >= 0.95 ? 'bg-success' : meter >= 0.8 ? 'bg-warning' : 'bg-destructive')}
-              style={{ width: `${Math.round(meter * 100)}%` }}
+              initial={{ width: 0 }}
+              animate={{ width: `${Math.round(meter * 100)}%` }}
+              transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
             />
           )}
         </div>

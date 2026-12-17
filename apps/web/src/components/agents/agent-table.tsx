@@ -15,10 +15,10 @@ export function AgentTable({ rows }: { rows: AgentRow[] }) {
   const router = useRouter()
 
   return (
-    <div className="overflow-x-auto rounded-lg border bg-card">
+    <div className="glass overflow-x-auto rounded-lg border border-border/70">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b text-left text-xs text-muted-foreground">
+          <tr className="border-b border-border/70 text-left text-xs text-muted-foreground">
             <th scope="col" className="w-16 px-4 py-2.5 font-medium">ID</th>
             <th scope="col" className="px-4 py-2.5 font-medium">Agent</th>
             <th scope="col" className="hidden px-4 py-2.5 font-medium lg:table-cell">Capabilities</th>
@@ -28,14 +28,14 @@ export function AgentTable({ rows }: { rows: AgentRow[] }) {
             <th scope="col" className="px-4 py-2.5 text-right font-medium">Registered</th>
           </tr>
         </thead>
-        <tbody className="divide-y">
+        <tbody className="divide-y divide-border/70">
           {rows.map(({ agent, indexing }) => {
             const href = `/agents/${agent.id}`
             return (
               <tr
                 key={`${indexing ? 'pending' : 'agent'}-${agent.id}`}
                 onClick={() => router.push(href)}
-                className="cursor-pointer transition-colors hover:bg-accent/50"
+                className="group cursor-pointer transition-colors hover:bg-primary/5"
               >
                 <td className="px-4 py-3 font-mono text-xs text-muted-foreground">#{agent.id}</td>
                 <td className="max-w-[320px] px-4 py-3">
@@ -77,7 +77,7 @@ export function AgentTable({ rows }: { rows: AgentRow[] }) {
 
 export function AgentTableSkeleton({ rows = 6 }: { rows?: number }) {
   return (
-    <div className="rounded-lg border bg-card" aria-busy aria-label="Loading agents">
+    <div className="glass rounded-lg border border-border/70" aria-busy aria-label="Loading agents">
       <div className="h-10 border-b" />
       <div className="divide-y">
         {Array.from({ length: rows }, (_, i) => (

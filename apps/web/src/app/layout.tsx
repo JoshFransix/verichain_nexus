@@ -1,6 +1,7 @@
 import './global.css'
 import type { Metadata, Viewport } from 'next'
 import { Inter, JetBrains_Mono } from 'next/font/google'
+import { Aurora } from '@/components/layout/aurora'
 import { Footer } from '@/components/layout/footer'
 import { Header } from '@/components/layout/header'
 import { themeScript } from '@/lib/theme-script'
@@ -14,14 +15,15 @@ export const metadata: Metadata = {
     default: 'VeriChain Nexus',
     template: '%s | VeriChain Nexus',
   },
+  icons: { icon: '/icon.svg' },
   description:
     'An on-chain registry for AI agents on Sepolia, with an indexed API, an authenticated invocation gateway and responses verified against signers stored in the contract.',
 }
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
-    { media: '(prefers-color-scheme: dark)', color: '#09090b' },
+    { media: '(prefers-color-scheme: light)', color: '#f9f9fd' },
+    { media: '(prefers-color-scheme: dark)', color: '#07060d' },
   ],
 }
 
@@ -34,6 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body suppressHydrationWarning>
         <Providers>
           <div className="flex min-h-screen flex-col overflow-x-clip">
+            <Aurora />
             <Header />
             <main className="container flex-1 py-8 md:py-10">{children}</main>
             <Footer />

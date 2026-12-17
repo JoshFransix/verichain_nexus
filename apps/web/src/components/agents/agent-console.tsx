@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CornerDownLeft, TerminalSquare } from 'lucide-react'
+import { motion } from 'motion/react'
 import { useAccount } from 'wagmi'
 import type { InvocationResultDto, InvocationStatus } from '@verichain-nexus/types'
 import type { Address } from 'viem'
@@ -16,7 +17,7 @@ import { useOnChainSigner } from '@/hooks/use-response-verification'
 import { useSession, useSignIn } from '@/hooks/use-session'
 import { ApiError, invokeAgent } from '@/lib/api'
 import { formatMs, truncateAddress } from '@/lib/utils'
-import { VerificationBadge } from './verification-badge'
+import { VerificationBadge, VerificationTrace } from './verification-badge'
 
 const STATUS_LABELS: Record<InvocationStatus, string> = {
   success: 'Success',
@@ -143,7 +144,7 @@ export function AgentConsole({ agentId, isActive }: AgentConsoleProps) {
         ) : (
           isActive &&
           session && (
-            <div className="flex items-center gap-2 rounded-md border border-dashed px-4 py-6 text-sm text-muted-foreground">
+            <div className="flex items-center gap-2 rounded-lg border border-dashed border-border/80 px-4 py-6 text-sm text-muted-foreground">
               <TerminalSquare className="h-4 w-4" aria-hidden />
               Responses from this session appear here.
             </div>
@@ -156,7 +157,7 @@ export function AgentConsole({ agentId, isActive }: AgentConsoleProps) {
 
 function Notice({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-3 rounded-md border bg-muted/40 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 rounded-lg border border-border/70 bg-muted/30 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <p className="text-sm text-muted-foreground">{children}</p>
       {action}
     </div>
@@ -173,26 +174,31 @@ interface InvocationResultProps {
 function InvocationResult({ agentId, entry: { prompt, result }, signer, isSignerLoading }: InvocationResultProps) {
   const ok = result.status === 'success'
   const body = (ok ? result.output : result.error) ?? ''
+  const verification = {
+    agentId,
+    requestId: result.requestId,
+    prompt,
+    response: result.output ?? '',
+    signature: result.signature,
+    signer,
+    isSignerLoading,
+  }
 
   return (
-    <li className="animate-fade-in overflow-hidden rounded-md border">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-3 py-2">
+    <motion.li
+      layout
+      initial={{ opacity: 0, y: -12, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+      className="overflow-hidden rounded-lg border border-border/70 bg-background/40"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 bg-muted/30 px-3 py-2">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={ok ? 'success' : 'danger'} dot>
             {STATUS_LABELS[result.status]}
             {result.httpStatus !== null && ` ${result.httpStatus}`}
           </Badge>
-          {ok && (
-            <VerificationBadge
-              agentId={agentId}
-              requestId={result.requestId}
-              prompt={prompt}
-              response={result.output ?? ''}
-              signature={result.signature}
-              signer={signer}
-              isSignerLoading={isSignerLoading}
-            />
-          )}
+          {ok && <VerificationBadge {...verification} />}
         </div>
         <span className="font-mono text-xs text-muted-foreground">{formatMs(result.latencyMs)}</span>
       </div>
@@ -201,13 +207,25 @@ function InvocationResult({ agentId, entry: { prompt, result }, signer, isSigner
           <span className="select-none text-primary">&gt; </span>
           {prompt}
         </p>
-        <p className={ok ? 'whitespace-pre-wrap break-words' : 'whitespace-pre-wrap break-words text-destructive'}>{body}</p>
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.12, duration: 0.3 }}
+          className={ok ? 'whitespace-pre-wrap break-words' : 'whitespace-pre-wrap break-words text-destructive'}
+        >
+          {body}
+        </motion.p>
       </div>
-      <div className="flex items-center justify-between gap-2 border-t px-3 py-1.5 font-mono text-[11px] text-muted-foreground">
+      {ok && (
+        <div className="border-t border-border/70 px-3 py-2">
+          <VerificationTrace {...verification} />
+        </div>
+      )}
+      <div className="flex items-center justify-between gap-2 border-t border-border/70 px-3 py-1.5 font-mono text-[11px] text-muted-foreground">
         <span className="truncate">request {result.requestId}</span>
         {ok && body && <CopyButton value={body} />}
       </div>
-    </li>
+    </motion.li>
   )
 }
 

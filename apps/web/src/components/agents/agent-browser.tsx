@@ -125,7 +125,7 @@ export function AgentBrowser({ owner, defaultStatus = 'active', emptyState }: Ag
             placeholder="Search by name, description or capability"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-9 w-full rounded-md border border-input bg-background pl-9 pr-10 text-sm shadow-sm placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+            className="glass h-9 w-full rounded-md border border-border/70 pl-9 pr-10 text-sm placeholder:text-muted-foreground/70 transition-[border-color,box-shadow] focus-visible:border-ring focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/15"
           />
           <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border px-1.5 font-mono text-[10px] text-muted-foreground sm:block">
             /

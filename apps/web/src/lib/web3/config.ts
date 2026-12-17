@@ -1,16 +1,24 @@
-import { createConfig, http } from 'wagmi'
-import { sepolia } from 'wagmi/chains'
-import { injected, metaMask, coinbaseWallet } from 'wagmi/connectors'
+import { WagmiAdapter } from '@reown/appkit-adapter-wagmi'
+import { sepolia } from '@reown/appkit/networks'
+import { cookieStorage, createStorage, http } from 'wagmi'
 
-export const config = createConfig({
-  chains: [sepolia],
-  connectors: [
-    metaMask(),
-    coinbaseWallet({ appName: 'VeriChain Nexus' }),
-    injected({ target: 'trust' }),
-    injected(),
-  ],
+const projectId = process.env.NEXT_PUBLIC_REOWN_PROJECT_ID
+
+if (!projectId) {
+  throw new Error('NEXT_PUBLIC_REOWN_PROJECT_ID is missing. Create a project at https://cloud.reown.com')
+}
+
+export const reownProjectId = projectId
+export const networks: [typeof sepolia] = [sepolia]
+
+export const wagmiAdapter = new WagmiAdapter({
+  projectId,
+  networks,
+  ssr: true,
+  storage: createStorage({ storage: cookieStorage }),
   transports: {
     [sepolia.id]: http(),
   },
 })
+
+export const config = wagmiAdapter.wagmiConfig

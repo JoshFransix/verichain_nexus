@@ -21,7 +21,7 @@ export function AgentHeader({ agent, indexing = false, deactivating = false, reg
   const endpoint = safeHttpUrl(agent.endpoint)
 
   return (
-    <div className="mb-6 border-b pb-6">
+    <div className="mb-8 border-b border-border/70 pb-6">
       <nav aria-label="Breadcrumb" className="mb-3 flex items-center gap-1.5 text-xs text-muted-foreground">
         <Link href="/agents" className="hover:text-foreground">
           Agents
@@ -32,7 +32,7 @@ export function AgentHeader({ agent, indexing = false, deactivating = false, reg
       <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-semibold tracking-tight">{agent.name}</h1>
+            <h1 className="text-3xl font-semibold tracking-tight">{agent.name}</h1>
             <AgentStatusBadge isActive={agent.isActive} indexing={indexing} deactivating={deactivating} />
             {agent.signer && (
               <Badge tone="primary">
@@ -68,7 +68,7 @@ export function AgentDetails({ agent }: { agent: AgentDto }) {
   return (
     <Card>
       <CardHeader title="Details" />
-      <dl className="divide-y text-sm">
+      <dl className="divide-y divide-border/70 text-sm">
         <Row label="Agent ID">
           <span className="font-mono">#{agent.id}</span>
         </Row>

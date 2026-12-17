@@ -45,16 +45,16 @@ export function RecentAgents() {
           .
         </p>
       ) : (
-        <ul className="divide-y">
+        <ul className="divide-y divide-border/70">
           {agents.map((agent) => (
             <li key={agent.id}>
               <Link
                 href={`/agents/${agent.id}`}
-                className="flex items-center gap-4 px-5 py-3 transition-colors hover:bg-accent/50 focus-visible:bg-accent/50 focus-visible:outline-none"
+                className="group flex items-center gap-4 px-5 py-3 transition-colors hover:bg-primary/5 focus-visible:bg-primary/5 focus-visible:outline-none"
               >
                 <span className="w-10 shrink-0 font-mono text-xs text-muted-foreground">#{agent.id}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">{agent.name}</span>
+                  <span className="block truncate text-sm font-medium transition-colors group-hover:text-primary">{agent.name}</span>
                   <span className="mt-1 hidden sm:block">
                     <CapabilityList capabilities={agent.capabilities} max={3} />
                   </span>

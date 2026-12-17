@@ -215,7 +215,7 @@ export function AgentRegistrationForm() {
           />
         </Section>
 
-        <div className="flex flex-col-reverse gap-3 border-t px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col-reverse gap-3 border-t border-border/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-muted-foreground">Registration is a transaction from your wallet to the contract.</p>
           <Button type="submit" isLoading={isBusy}>
             {buttonLabel}
@@ -231,7 +231,7 @@ function Section({ title, description, children }: { title: string; description:
   return (
     <fieldset
       aria-labelledby={headingId}
-      className="grid gap-4 border-b px-5 py-5 last-of-type:border-b-0 md:grid-cols-[200px_minmax(0,1fr)] md:gap-8"
+      className="grid gap-4 border-b border-border/70 px-5 py-5 last-of-type:border-b-0 md:grid-cols-[200px_minmax(0,1fr)] md:gap-8"
     >
       <div>
         <h3 id={headingId} className="text-sm font-medium">
