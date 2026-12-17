@@ -17,6 +17,7 @@ import { useAgent } from '@/hooks/use-agents'
 import { useOnChainAgent } from '@/hooks/use-on-chain-agent'
 import { isNotFound } from '@/lib/api'
 import { clearPendingAgents, usePendingAgents } from '@/lib/pending-agents'
+import { usePendingDeactivation } from '@/lib/pending-deactivations'
 
 function parseAgentId(raw: unknown): number | null {
   return typeof raw === 'string' && /^\d{1,15}$/.test(raw) ? Number(raw) : null
@@ -29,6 +30,7 @@ export default function AgentDetailPage() {
   const notIndexed = isNotFound(error)
   const pending = usePendingAgents().find((candidate) => candidate.id === agentId)
   const onChain = useOnChainAgent(agentId, notIndexed && !pending)
+  const deactivation = usePendingDeactivation(agentId)
 
   useEffect(() => {
     if (agent) clearPendingAgents([agent.id])
@@ -79,7 +81,11 @@ export default function AgentDetailPage() {
 
   return (
     <>
-      <AgentHeader agent={agent} registrationTx={agent.events.find((event) => event.type === 'registered')?.transactionHash} />
+      <AgentHeader
+        agent={agent}
+        deactivating={!!deactivation}
+        registrationTx={agent.events.find((event) => event.type === 'registered')?.transactionHash}
+      />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
           <AgentStats agentId={agent.id} />

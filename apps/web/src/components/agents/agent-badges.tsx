@@ -2,12 +2,18 @@ import { Loader2, ShieldCheck } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 
-export function AgentStatusBadge({ isActive, indexing = false }: { isActive: boolean; indexing?: boolean }) {
-  if (indexing) {
+interface AgentStatusBadgeProps {
+  isActive: boolean
+  indexing?: boolean
+  deactivating?: boolean
+}
+
+export function AgentStatusBadge({ isActive, indexing = false, deactivating = false }: AgentStatusBadgeProps) {
+  if (indexing || (deactivating && isActive)) {
     return (
       <Badge tone="warning">
         <Loader2 className="animate-spin" aria-hidden />
-        Indexing
+        {indexing ? 'Indexing' : 'Deactivating'}
       </Badge>
     )
   }

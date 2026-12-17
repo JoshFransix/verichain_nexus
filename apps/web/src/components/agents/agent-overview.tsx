@@ -13,10 +13,11 @@ import { AgentStatusBadge, CapabilityList } from './agent-badges'
 interface AgentHeaderProps {
   agent: AgentDto
   indexing?: boolean
+  deactivating?: boolean
   registrationTx?: string
 }
 
-export function AgentHeader({ agent, indexing = false, registrationTx }: AgentHeaderProps) {
+export function AgentHeader({ agent, indexing = false, deactivating = false, registrationTx }: AgentHeaderProps) {
   const endpoint = safeHttpUrl(agent.endpoint)
 
   return (
@@ -32,7 +33,7 @@ export function AgentHeader({ agent, indexing = false, registrationTx }: AgentHe
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-2xl font-semibold tracking-tight">{agent.name}</h1>
-            <AgentStatusBadge isActive={agent.isActive} indexing={indexing} />
+            <AgentStatusBadge isActive={agent.isActive} indexing={indexing} deactivating={deactivating} />
             {agent.signer && (
               <Badge tone="primary">
                 <ShieldCheck aria-hidden />
