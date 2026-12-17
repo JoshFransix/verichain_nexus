@@ -34,7 +34,7 @@ export default function HomePage() {
       <section className="relative isolate grid items-center gap-10 lg:grid-cols-[1.15fr_1fr]">
         <div
           aria-hidden
-          className="bg-grid pointer-events-none absolute -inset-x-8 -top-10 bottom-0 -z-10 [mask-image:radial-gradient(ellipse_at_top_left,black,transparent_70%)]"
+          className="bg-grid pointer-events-none absolute -inset-x-4 -top-10 bottom-0 -z-10 [mask-image:radial-gradient(ellipse_at_top_left,black,transparent_70%)]"
         />
         <div className="space-y-6">
           <p className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 font-mono text-xs text-muted-foreground">
