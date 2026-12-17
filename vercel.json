@@ -1,5 +1,5 @@
 {
-    "buildCommand": "node_modules/.bin/nx build web",
+    "buildCommand": "npm run build -w @verichain-nexus/web",
     "outputDirectory": "apps/web/.next",
     "installCommand": "npm install --include=dev",
     "framework": "nextjs"
