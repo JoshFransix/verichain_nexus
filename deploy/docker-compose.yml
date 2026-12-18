@@ -30,6 +30,7 @@ services:
       CONTRACT_ADDRESS: ${CONTRACT_ADDRESS:?CONTRACT_ADDRESS is required}
       START_BLOCK: ${START_BLOCK:?START_BLOCK is required}
       CORS_ORIGINS: ${WEB_ORIGINS:?WEB_ORIGINS is required}
+      INDEXER_POLL_INTERVAL_MS: ${INDEXER_POLL_INTERVAL_MS:-15000}
       COOKIE_SECURE: 'true'
     healthcheck:
       test: ['CMD-SHELL', 'wget -qO- http://localhost:3333/api/health > /dev/null']
